@@ -311,6 +311,7 @@ function CheckoutContent() {
     const titleParam = searchParams.get('title');
     const modalityParam = searchParams.get('modality') || searchParams.get('m');
     const instParam = searchParams.get('instrument') || searchParams.get('instrumento') || searchParams.get('i');
+    const inst2Param = searchParams.get('instrument2') || searchParams.get('instrumento2') || searchParams.get('i2');
     const nameParam = searchParams.get('name') || searchParams.get('nombre');
     const emailParam = searchParams.get('email') || searchParams.get('correo');
     const phoneParam = searchParams.get('phone') || searchParams.get('telefono');
@@ -342,6 +343,9 @@ function CheckoutContent() {
     // Si viene instrumento explícito
     if (instParam && INSTRUMENTS_LIST.some(i => i.id === instParam.toLowerCase())) {
       setSelectedInstrument(instParam.toLowerCase());
+    }
+    if (inst2Param && INSTRUMENTS_LIST.some(i => i.id === inst2Param.toLowerCase()) && inst2Param.toLowerCase() !== (instParam || '').toLowerCase()) {
+      setSelectedInstrument2(inst2Param.toLowerCase());
     }
 
     if (modalityParam === 'individual' || modalityParam === '1a1' || modalityParam === 'personalizado') {

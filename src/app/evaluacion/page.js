@@ -73,8 +73,10 @@ function EvaluacionContent() {
     acudiente: '',
     telefono: '',
     email: '',
-    // Bloque 2: Instrumento y Modalidad
+    // Bloque 2: Instrumento y Modalidad (hasta 2 opciones)
     instrumento: 'canto',
+    segundoInstrumento: '',
+    instrumentos: ['canto'],
     modalidad: 'sede', // 'sede' | 'domicilio' | 'virtual'
     // Bloque 3: Gustos Musicales
     gustosGeneros: ['Rock & Pop'],
@@ -105,7 +107,12 @@ function EvaluacionContent() {
     if (courseParam) {
       const match = INSTRUMENTS_OPTIONS.find(i => i.id === courseParam.toLowerCase());
       if (match) {
-        setFormData(prev => ({ ...prev, instrumento: match.id }));
+        setFormData(prev => ({
+          ...prev,
+          instrumento: match.id,
+          segundoInstrumento: '',
+          instrumentos: [match.id]
+        }));
       }
     }
   }, [searchParams]);
@@ -115,6 +122,30 @@ function EvaluacionContent() {
     setFormData(prev => ({ ...prev, [field]: value }));
     if (formErrors[field]) {
       setFormErrors(prev => ({ ...prev, [field]: null }));
+    }
+  };
+
+  // Manejar selección de hasta 2 instrumentos/áreas
+  const handleToggleInstrument = (instId) => {
+    setFormData(prev => {
+      const current = prev.instrumentos || [];
+      let updated;
+      if (current.includes(instId)) {
+        updated = current.filter(id => id !== instId);
+      } else if (current.length < 2) {
+        updated = [...current, instId];
+      } else {
+        return prev;
+      }
+      return {
+        ...prev,
+        instrumentos: updated,
+        instrumento: updated[0] || '',
+        segundoInstrumento: updated[1] || ''
+      };
+    });
+    if (formErrors.instrumentos) {
+      setFormErrors(prev => ({ ...prev, instrumentos: null }));
     }
   };
 
@@ -141,6 +172,12 @@ function EvaluacionContent() {
       }
       if (formData.email && !formData.email.includes('@')) {
         errors.email = 'Ingresa un correo electrónico válido';
+      }
+    }
+
+    if (step === 2) {
+      if (!formData.instrumentos || formData.instrumentos.length === 0) {
+        errors.instrumentos = 'Selecciona al menos 1 instrumento o área de interés (puedes elegir hasta 2)';
       }
     }
 
@@ -190,7 +227,13 @@ function EvaluacionContent() {
 
   // Diagnóstico pedagógico generado según respuestas
   const getProfileDiagnosis = () => {
-    const instName = INSTRUMENTS_OPTIONS.find(i => i.id === formData.instrumento)?.name || 'Música';
+    const selectedIds = (formData.instrumentos && formData.instrumentos.length > 0)
+      ? formData.instrumentos
+      : (formData.instrumento ? [formData.instrumento] : []);
+    const selectedNames = selectedIds
+      .map(id => INSTRUMENTS_OPTIONS.find(i => i.id === id)?.name || id)
+      .filter(Boolean);
+    const instName = selectedNames.length > 0 ? selectedNames.join(' + ') : 'Música';
     let profileTag = 'Intérprete Creativo';
     let programRecommended = 'mps-stage';
     let programTitle = 'MPS STAGE (Instrumento + Ensamble)';
@@ -245,7 +288,13 @@ function EvaluacionContent() {
       formParams.append('pageHistory', '0');
       formParams.append('fbzx', '4128667339124175962');
 
-      const instName = INSTRUMENTS_OPTIONS.find(i => i.id === formData.instrumento)?.name || formData.instrumento;
+      const selectedIds = (formData.instrumentos && formData.instrumentos.length > 0)
+        ? formData.instrumentos
+        : (formData.instrumento ? [formData.instrumento] : []);
+      const instName = selectedIds
+        .map(id => INSTRUMENTS_OPTIONS.find(i => i.id === id)?.name || id)
+        .filter(Boolean)
+        .join(' + ') || formData.instrumento;
       const modalidadMap = {
         sede: 'Presencial sede  Bogota',
         virtual: 'Virtual sincronica',
@@ -320,13 +369,16 @@ function EvaluacionContent() {
   const getCheckoutLink = () => {
     const params = new URLSearchParams({
       program: diagnosis.programRecommended,
-      instrument: formData.instrumento,
+      instrument: formData.instrumento || '',
       name: formData.nombre,
       phone: formData.telefono,
       email: formData.email,
       modality: formData.modalidad === 'domicilio' ? 'individual' : 'grupal',
       location: formData.modalidad === 'domicilio' ? 'domicilio' : 'sede'
     });
+    if (formData.segundoInstrumento) {
+      params.set('instrument2', formData.segundoInstrumento);
+    }
     return `/checkout?${params.toString()}`;
   };
 
@@ -467,25 +519,47 @@ function EvaluacionContent() {
               <h1 style={{ fontSize: '1.9rem', fontWeight: 900, margin: '0 0 0.5rem 0', lineHeight: 1.2 }}>
                 ¿Cuál es tu instrumento o <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>área de interés?</span>
               </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
-                Selecciona la cátedra que deseas aprender o perfeccionar en Escuela MPS.
-              </p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
+                  Selecciona hasta <strong>2 cátedras o áreas</strong> que deseas aprender o perfeccionar en Escuela MPS.
+                </p>
+                <span style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  padding: '0.28rem 0.7rem',
+                  borderRadius: '20px',
+                  background: (formData.instrumentos?.length || 0) === 2 ? 'rgba(0, 222, 133, 0.18)' : 'var(--bg-secondary)',
+                  color: (formData.instrumentos?.length || 0) > 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                  border: '1px solid var(--glass-border)'
+                }}>
+                  {formData.instrumentos?.length || 0} de 2 seleccionados
+                </span>
+              </div>
+              {formErrors.instrumentos && (
+                <p style={{ color: '#ef4444', fontSize: '0.82rem', fontWeight: 700, marginTop: '0.6rem', marginBottom: 0 }}>
+                  {formErrors.instrumentos}
+                </p>
+              )}
             </div>
 
             {/* Grid de Instrumentos */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.8rem', marginBottom: '2rem' }}>
               {INSTRUMENTS_OPTIONS.map((inst) => {
-                const isSelected = formData.instrumento === inst.id;
+                const selectedList = formData.instrumentos || [];
+                const selIndex = selectedList.indexOf(inst.id);
+                const isSelected = selIndex !== -1;
+                const isMaxReached = selectedList.length >= 2 && !isSelected;
                 return (
                   <div
                     key={inst.id}
-                    onClick={() => handleChange('instrumento', inst.id)}
+                    onClick={() => handleToggleInstrument(inst.id)}
                     style={{
                       background: isSelected ? 'rgba(0, 222, 133, 0.12)' : 'var(--bg-secondary)',
                       border: isSelected ? '2px solid var(--accent)' : '1px solid var(--glass-border)',
                       borderRadius: '14px',
                       padding: '1.2rem 1rem',
-                      cursor: 'pointer',
+                      cursor: isMaxReached ? 'not-allowed' : 'pointer',
+                      opacity: isMaxReached ? 0.55 : 1,
                       transition: 'all 0.2s ease',
                       display: 'flex',
                       flexDirection: 'column',
@@ -494,7 +568,14 @@ function EvaluacionContent() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: '1.8rem' }}>{inst.icon}</span>
-                      {isSelected && <CheckCircle2 size={18} color="var(--accent)" />}
+                      {isSelected && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent)' }}>
+                            {selIndex + 1}°
+                          </span>
+                          <CheckCircle2 size={18} color="var(--accent)" />
+                        </div>
+                      )}
                     </div>
                     <div style={{ fontWeight: 800, fontSize: '1rem', color: isSelected ? 'var(--accent)' : 'var(--text-primary)' }}>
                       {inst.name}
