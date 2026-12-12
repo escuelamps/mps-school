@@ -43,7 +43,7 @@ export async function POST(request) {
       cargo = 'coordinacion_academica';
       cargoTitle = 'Coordinación Académica';
       username = 'Coordinación';
-    } else if (email === 'administracion@escuelamps.com' || email === 'contabilidad@escuelamps.com') {
+    } else if (email === 'administracion@escuelamps.com' || email === 'contabilidad@escuelamps.com' || email === 'admin@escuelamps.com') {
       role = 'admin';
       cargo = 'administracion';
       cargoTitle = 'Administración y Contabilidad';

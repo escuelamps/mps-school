@@ -143,6 +143,7 @@ export default function AdminPage() {
         'direccion',
         'coordinacion',
         'administracion',
+        'admin',
         'contabilidad',
         'recepcion',
         'secretaria'
@@ -154,8 +155,9 @@ export default function AdminPage() {
         return;
       }
 
-      // 2. Iniciar sesión con el correo oficial del cargo
-      const email = rawInput.includes('@') ? rawInput : `${rawInput}@escuelamps.com`;
+      // 2. Iniciar sesión con el correo oficial del cargo ('admin' entra como 'administracion')
+      const resolvedUser = rawUser === 'admin' ? 'administracion' : rawUser;
+      const email = `${resolvedUser}@escuelamps.com`;
 
       let userCredential;
       try {
