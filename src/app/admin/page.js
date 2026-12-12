@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, Calendar, LogOut, Wallet, Lock, User, Key, ArrowRight, Eye, EyeOff, FileSpreadsheet, Users, ClipboardCheck, BookOpen, ExternalLink, X, DollarSign } from 'lucide-react';
+import { MessageSquare, Calendar, LogOut, Wallet, Lock, User, Key, ArrowRight, Eye, EyeOff, FileSpreadsheet, Users, ClipboardCheck, BookOpen, ExternalLink, X, DollarSign, Download, Smartphone } from 'lucide-react';
 import './admin.css';
 import { auth } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -24,6 +24,50 @@ export default function AdminPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showTeacherTools, setShowTeacherTools] = useState(false);
+
+  // Estado PWA exclusiva de Admin
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+    setIsStandalone(standalone);
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setIsStandalone(true);
+      setDeferredPrompt(null);
+      setShowInstallGuide(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setIsStandalone(true);
+      }
+      setDeferredPrompt(null);
+    } else {
+      setShowInstallGuide(true);
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -302,6 +346,29 @@ export default function AdminPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {!isStandalone && (
+            <button
+              onClick={handleInstallPwa}
+              style={{
+                background: 'rgba(0, 222, 133, 0.1)',
+                border: '1px solid rgba(0, 222, 133, 0.35)',
+                color: 'var(--accent, #00DE85)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                fontWeight: 600,
+                fontSize: '0.88rem',
+                padding: '0.5rem 0.95rem',
+                borderRadius: '8px',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseOver={(e) => e.currentTarget.style.background = 'rgba(0, 222, 133, 0.2)'}
+              onMouseOut={(e) => e.currentTarget.style.background = 'rgba(0, 222, 133, 0.1)'}
+            >
+              <Download size={16} /> Instalar App
+            </button>
+          )}
           <button 
             onClick={handleLogout}
             style={{ 
@@ -890,6 +957,88 @@ export default function AdminPage() {
                 <ArrowRight size={16} color="#f59e0b" />
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL GUÍA DE INSTALACIÓN PWA (iOS / Manual) */}
+      {showInstallGuide && (
+        <div
+          onClick={() => setShowInstallGuide(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 1100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.25rem'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: 'var(--panel-bg)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '18px',
+              padding: '1.75rem',
+              maxWidth: '420px',
+              width: '100%',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <Smartphone size={22} color="var(--accent, #00DE85)" />
+                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Instalar MPS Admin
+                </h3>
+              </div>
+              <button
+                onClick={() => setShowInstallGuide(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 0, marginBottom: '1.1rem' }}>
+              Agrega el panel administrativo a tu pantalla de inicio para abrirlo como aplicación en pantalla completa:
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+              <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
+                <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--accent, #00DE85)' }}>En iPhone (Safari):</div>
+                <div>1. Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba).</div>
+                <div>2. Selecciona <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> y toca <strong>Agregar</strong>.</div>
+              </div>
+
+              <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
+                <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--accent, #00DE85)' }}>En Android (Chrome):</div>
+                <div>1. Toca el menú <strong>⋮</strong> (arriba a la derecha).</div>
+                <div>2. Selecciona <strong>&ldquo;Instalar aplicación&rdquo;</strong> o <strong>&ldquo;Agregar a la pantalla principal&rdquo;</strong>.</div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setShowInstallGuide(false)}
+              style={{
+                marginTop: '1.25rem',
+                width: '100%',
+                padding: '0.75rem',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'var(--accent, #00DE85)',
+                color: '#000F11',
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontSize: '0.92rem'
+              }}
+            >
+              Entendido
+            </button>
           </div>
         </div>
       )}
