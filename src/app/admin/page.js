@@ -694,7 +694,7 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* Card Instagram Auto (Dirección y Administración) */}
+              {/* Card ManyMPS (Dirección y Administración) */}
               {(isDireccion || isAdministracion) && (
                 <div 
                   onClick={() => router.push('/admin/instagram')}
@@ -728,7 +728,7 @@ export default function AdminPage() {
                       <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
                     </svg>
                   </div>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Instagram Auto</h2>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>ManyMPS</h2>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.45 }}>Automatización de comentarios en Reels, DMs con botones y bandeja de mensajes.</p>
                 </div>
               )}

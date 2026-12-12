@@ -472,7 +472,7 @@ export default function InstagramAutoPage() {
               </svg>
             </div>
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Instagram Auto</h1>
+              <h1 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>ManyMPS</h1>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                 Automatizaciones de Comentarios y DMs • Escuela MPS
               </span>
