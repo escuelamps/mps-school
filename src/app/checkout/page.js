@@ -472,6 +472,14 @@ function CheckoutContent() {
       } else {
         const cupDoc = snapshot.docs[0];
         const data = cupDoc.data();
+        if (data.expiresAt) {
+          const expDate = data.expiresAt.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
+          if (!isNaN(expDate.getTime()) && new Date() > expDate) {
+            setCouponError('Este código de descuento ha vencido.');
+            setAppliedCoupon(null);
+            return;
+          }
+        }
         setAppliedCoupon({ id: cupDoc.id, ...data });
         setCouponError('');
       }
