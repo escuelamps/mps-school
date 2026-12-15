@@ -656,7 +656,7 @@ export default function AdminPage() {
                   <div style={{ width: '60px', height: '60px', borderRadius: '16px', background: '#dcf8c6', color: '#09624C', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem' }}>
                     <Calendar size={30} />
                   </div>
-                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Reservas y Pagos</h2>
+                  <h2 style={{ fontSize: '1.35rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Reservas, pagos y generador de códigos de descuento</h2>
                   <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.45 }}>Aprobación y verificación de comprobantes Nequi y pagos.</p>
                 </div>
               )}
