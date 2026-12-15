@@ -26,17 +26,17 @@ export function ModalOverlay({ isOpen, onClose, children }) {
   return createPortal(
     <div style={{
       position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
-      zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center',
-      padding: '1rem'
+      zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center',
+      padding: '1rem', overflowY: 'auto'
     }}>
       <div 
         onClick={onClose}
         style={{
-          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
           backgroundColor: 'rgba(0, 15, 17, 0.8)', backdropFilter: 'blur(10px)'
         }}
       />
-      <div className="glass-card" style={{ width: '100%', maxWidth: '450px', position: 'relative', zIndex: 101 }}>
+      <div className="glass-card" style={{ width: '100%', maxWidth: '450px', maxHeight: '90vh', overflowY: 'auto', position: 'relative', zIndex: 10001 }}>
         <button onClick={onClose} style={{ position: 'absolute', top: '1rem', right: '1rem', color: 'var(--text-primary)', background: 'transparent', border: 'none', cursor: 'pointer' }}>
           <X size={24} />
         </button>
@@ -146,7 +146,7 @@ export function LoginModal({ isOpen, onClose }) {
 
       <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.9rem', opacity: 0.8 }}>
         ¿No tienes cuenta?{' '}
-        <Link href="/registro" style={{ color: 'var(--accent)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' }} onClick={onClose}>
+        <Link href="/registro" style={{ color: 'var(--accent)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' }} onClick={() => setTimeout(onClose, 150)}>
           Regístrate aquí
         </Link>
       </p>

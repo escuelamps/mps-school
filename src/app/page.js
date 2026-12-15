@@ -87,9 +87,9 @@ export default function V3Page() {
             Music And Production School te guiará por un viaje de descubrimiento artístico. Ofrecemos programas estructurados en música, producción y actuación para todas las edades.
           </p>
           <div style={{ display: 'flex', gap: '1rem' }}>
-            <button onClick={() => setIsContactOpen(true)} className="btn-primary" style={{ padding: '1rem 2rem', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Link href="/registro" className="btn-primary" style={{ padding: '1rem 2rem', fontSize: '1.1rem', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none' }}>
               Iniciar Proceso <ArrowRight size={20} />
-            </button>
+            </Link>
           </div>
         </div>
         <div style={{ position: 'relative' }}>
