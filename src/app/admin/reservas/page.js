@@ -281,11 +281,15 @@ export default function ReservasDashboard() {
                 onChange={(e) => setNuevoValor(e.target.value)}
                 style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontWeight: 600 }}
               >
+                <option value="10000">$10.000 COP</option>
                 <option value="20000">$20.000 COP</option>
                 <option value="30000">$30.000 COP</option>
                 <option value="40000">$40.000 COP</option>
                 <option value="50000">$50.000 COP</option>
+                <option value="60000">$60.000 COP</option>
                 <option value="70000">$70.000 COP</option>
+                <option value="80000">$80.000 COP</option>
+                <option value="90000">$90.000 COP</option>
                 <option value="100000">$100.000 COP</option>
               </select>
             </div>
