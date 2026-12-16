@@ -22,6 +22,10 @@ export async function GET(request) {
   const userId = String(process.env.INSTAGRAM_USER_ID || '').trim();
   const verifyToken = String(process.env.INSTAGRAM_VERIFY_TOKEN || 'escuelamps_ig_2026').trim();
 
+  const fbAccessToken = String(process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '').trim();
+  const fbPageId = String(process.env.FACEBOOK_PAGE_ID || '').trim();
+  const fbVerifyToken = String(process.env.FACEBOOK_VERIFY_TOKEN || 'escuelamps_fb_2026').trim();
+
   return NextResponse.json({
     connected: Boolean(accessToken && userId),
     hasAccessToken: Boolean(accessToken),
@@ -29,5 +33,13 @@ export async function GET(request) {
     userIdPreview: userId ? `${userId.slice(0, 4)}...${userId.slice(-4)}` : null,
     verifyToken,
     webhookUrl: 'https://www.escuelamps.com/api/instagram/webhook',
+    facebook: {
+      connected: Boolean(fbAccessToken && fbPageId),
+      hasAccessToken: Boolean(fbAccessToken),
+      hasPageId: Boolean(fbPageId),
+      pageIdPreview: fbPageId ? `${fbPageId.slice(0, 4)}...${fbPageId.slice(-4)}` : null,
+      verifyToken: fbVerifyToken,
+      webhookUrl: 'https://www.escuelamps.com/api/facebook/webhook',
+    },
   });
 }

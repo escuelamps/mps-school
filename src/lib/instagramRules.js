@@ -38,12 +38,14 @@ export function parsePublicReplies(raw) {
  * 3. Reglas con mediaId específico + cualquier texto (matchAny)
  * 4. Reglas globales + cualquier texto (matchAny)
  */
-export function matchInstagramRule(rules, { triggerType, text, mediaId = '' }) {
+export function matchInstagramRule(rules, { triggerType, text, mediaId = '', channel = 'instagram' }) {
   const normalizedInput = normalizeText(text);
   if (!normalizedInput) return null;
 
   const activeRules = (rules || []).filter((rule) => {
     if (!rule || rule.active === false) return false;
+    const ruleChannel = rule.channel || 'instagram';
+    if (ruleChannel !== 'both' && ruleChannel !== channel) return false;
     const trigger = rule.trigger || 'both';
     if (trigger !== 'both' && trigger !== triggerType) return false;
 

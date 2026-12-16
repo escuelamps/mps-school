@@ -21,25 +21,35 @@ export async function POST(request) {
   }
 
   try {
-    const { recipientId, text } = await request.json();
+    const { recipientId, text, channel = 'instagram', chatDocId } = await request.json();
     const cleanRecipient = String(recipientId || '').trim();
     const cleanText = String(text || '').trim();
+    const isFacebook = channel === 'facebook';
 
     if (!cleanRecipient || !cleanText) {
       return NextResponse.json({ error: 'Falta recipientId o texto del mensaje.' }, { status: 400 });
     }
 
-    const accessToken = String(process.env.INSTAGRAM_ACCESS_TOKEN || '').trim();
-    const userId = String(process.env.INSTAGRAM_USER_ID || '').trim();
+    const accessToken = String(
+      isFacebook ? process.env.FACEBOOK_PAGE_ACCESS_TOKEN : process.env.INSTAGRAM_ACCESS_TOKEN || ''
+    ).trim();
+    const accountId = String(
+      isFacebook ? process.env.FACEBOOK_PAGE_ID : process.env.INSTAGRAM_USER_ID || ''
+    ).trim();
 
-    if (!accessToken || !userId) {
+    if (!accessToken || !accountId) {
       return NextResponse.json(
-        { error: 'Faltan INSTAGRAM_ACCESS_TOKEN o INSTAGRAM_USER_ID en las variables de entorno de Vercel.' },
+        {
+          error: isFacebook
+            ? 'Faltan FACEBOOK_PAGE_ACCESS_TOKEN o FACEBOOK_PAGE_ID en las variables de entorno de Vercel.'
+            : 'Faltan INSTAGRAM_ACCESS_TOKEN o INSTAGRAM_USER_ID en las variables de entorno de Vercel.',
+        },
         { status: 500 }
       );
     }
 
-    const res = await fetch(`https://graph.instagram.com/v21.0/${userId}/messages`, {
+    const graphHost = isFacebook ? 'https://graph.facebook.com' : 'https://graph.instagram.com';
+    const res = await fetch(`${graphHost}/v21.0/${accountId}/messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -61,11 +71,19 @@ export async function POST(request) {
 
     // Guardar en historial de Firestore
     const safeId = cleanRecipient.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const chatRef = doc(db, 'instagram_chats', safeId);
+    const resolvedDocId = chatDocId
+      ? String(chatDocId)
+      : isFacebook
+        ? safeId.startsWith('fb_')
+          ? safeId
+          : `fb_${safeId}`
+        : safeId;
+    const chatRef = doc(db, 'instagram_chats', resolvedDocId);
     await setDoc(
       chatRef,
       {
         userId: cleanRecipient,
+        channel: isFacebook ? 'facebook' : 'instagram',
         lastMessage: cleanText.slice(0, 240),
         lastMessageTime: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -76,6 +94,7 @@ export async function POST(request) {
     await addDoc(collection(chatRef, 'messages'), {
       text: cleanText,
       sender: 'admin',
+      channel: isFacebook ? 'facebook' : 'instagram',
       sentBy: session.username || session.cargo || 'admin',
       timestamp: serverTimestamp(),
     });

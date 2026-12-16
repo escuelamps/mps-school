@@ -45,6 +45,7 @@ import '../admin.css';
 
 const EMPTY_RULE = {
   name: '',
+  channel: 'both', // 'instagram' | 'facebook' | 'both'
   trigger: 'comment', // 'comment' | 'dm' | 'both'
   matchAny: false,
   keywords: 'musica, piano, info, clases',
@@ -79,6 +80,14 @@ export default function InstagramAutoPage() {
     userIdPreview: null,
     verifyToken: 'escuelamps_ig_2026',
     webhookUrl: 'https://www.escuelamps.com/api/instagram/webhook',
+    facebook: {
+      connected: false,
+      hasAccessToken: false,
+      hasPageId: false,
+      pageIdPreview: null,
+      verifyToken: 'escuelamps_fb_2026',
+      webhookUrl: 'https://www.escuelamps.com/api/facebook/webhook',
+    },
   });
   const [copiedField, setCopiedField] = useState('');
 
@@ -101,6 +110,7 @@ export default function InstagramAutoPage() {
   const messagesEndRef = useRef(null);
 
   // Simulador
+  const [simChannel, setSimChannel] = useState('instagram');
   const [simTrigger, setSimTrigger] = useState('comment');
   const [simMediaId, setSimMediaId] = useState('');
   const [simInput, setSimInput] = useState('Hola quiero info de clases de piano!');
@@ -230,6 +240,7 @@ export default function InstagramAutoPage() {
     setEditingRuleId(rule.id);
     setRuleForm({
       name: rule.name || '',
+      channel: rule.channel || 'instagram',
       trigger: rule.trigger || 'comment',
       matchAny: Boolean(rule.matchAny),
       keywords: Array.isArray(rule.keywords) ? rule.keywords.join(', ') : String(rule.keywords || ''),
@@ -264,6 +275,7 @@ export default function InstagramAutoPage() {
     try {
       const payload = {
         name: ruleForm.name.trim(),
+        channel: ruleForm.channel || 'instagram',
         trigger: ruleForm.trigger,
         matchAny: Boolean(ruleForm.matchAny),
         keywords: ruleForm.keywords
@@ -372,6 +384,8 @@ export default function InstagramAutoPage() {
         body: JSON.stringify({
           recipientId: selectedChat.userId || selectedChat.id,
           text: manualText.trim(),
+          channel: selectedChat.channel || 'instagram',
+          chatDocId: selectedChat.id,
         }),
       });
       const data = await res.json();
@@ -394,6 +408,7 @@ export default function InstagramAutoPage() {
       triggerType: simTrigger,
       text: simInput,
       mediaId: simMediaId,
+      channel: simChannel,
     });
 
     if (!match) {
@@ -474,31 +489,53 @@ export default function InstagramAutoPage() {
             <div>
               <h1 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>ManyMPS</h1>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                Automatizaciones de Comentarios y DMs • Escuela MPS
+                Instagram y Facebook Messenger • Escuela MPS
               </span>
             </div>
           </div>
         </div>
 
-        <button
-          onClick={() => setActiveTab('setup')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            padding: '0.4rem 0.85rem',
-            borderRadius: '999px',
-            fontSize: '0.8rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            border: metaStatus.connected ? '1px solid rgba(0, 222, 133, 0.4)' : '1px solid rgba(245, 158, 11, 0.45)',
-            background: metaStatus.connected ? 'rgba(0, 222, 133, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-            color: metaStatus.connected ? '#00DE85' : '#f59e0b',
-          }}
-        >
-          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: metaStatus.connected ? '#00DE85' : '#f59e0b' }} />
-          {metaStatus.connected ? 'Meta Conectado' : 'Pendiente de Token Meta'}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => setActiveTab('setup')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.4rem 0.85rem',
+              borderRadius: '999px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              border: metaStatus.connected ? '1px solid rgba(0, 222, 133, 0.4)' : '1px solid rgba(245, 158, 11, 0.45)',
+              background: metaStatus.connected ? 'rgba(0, 222, 133, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+              color: metaStatus.connected ? '#00DE85' : '#f59e0b',
+            }}
+          >
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: metaStatus.connected ? '#00DE85' : '#f59e0b' }} />
+            {metaStatus.connected ? 'IG Conectado' : 'IG Pendiente'}
+          </button>
+
+          <button
+            onClick={() => setActiveTab('setup')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.4rem 0.85rem',
+              borderRadius: '999px',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              border: metaStatus.facebook?.connected ? '1px solid rgba(24, 119, 242, 0.45)' : '1px solid rgba(245, 158, 11, 0.45)',
+              background: metaStatus.facebook?.connected ? 'rgba(24, 119, 242, 0.14)' : 'rgba(245, 158, 11, 0.12)',
+              color: metaStatus.facebook?.connected ? '#60a5fa' : '#f59e0b',
+            }}
+          >
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: metaStatus.facebook?.connected ? '#3b82f6' : '#f59e0b' }} />
+            {metaStatus.facebook?.connected ? 'FB Conectado' : 'FB Pendiente'}
+          </button>
+        </div>
       </header>
 
       <main style={{ maxWidth: '1150px', margin: '0 auto', padding: '1.5rem 1.25rem' }}>
@@ -623,11 +660,20 @@ export default function InstagramAutoPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.1rem' }}>
                 {rules.map((rule) => {
                   const isActive = rule.active !== false;
+                  const ruleChannel = rule.channel || 'instagram';
+                  const channelLabel =
+                    ruleChannel === 'facebook' ? 'FB' : ruleChannel === 'both' ? 'IG + FB' : 'IG';
+                  const channelStyle =
+                    ruleChannel === 'facebook'
+                      ? { background: 'rgba(24, 119, 242, 0.16)', color: '#60a5fa' }
+                      : ruleChannel === 'both'
+                        ? { background: 'rgba(139, 92, 246, 0.16)', color: '#c084fc' }
+                        : { background: 'rgba(221, 42, 123, 0.16)', color: '#f472b6' };
                   const triggerLabel =
                     rule.trigger === 'comment'
                       ? 'Comentario Reel/Post'
                       : rule.trigger === 'dm'
-                        ? 'DM / Historia'
+                        ? 'DM / Messenger'
                         : 'Comentario + DM';
                   const kwList = Array.isArray(rule.keywords)
                     ? rule.keywords
@@ -650,7 +696,16 @@ export default function InstagramAutoPage() {
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem' }}>
                         <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                            <span style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              padding: '0.2rem 0.5rem',
+                              borderRadius: '999px',
+                              ...channelStyle,
+                            }}>
+                              {channelLabel}
+                            </span>
                             <span style={{
                               fontSize: '0.72rem',
                               fontWeight: 700,
@@ -841,8 +896,23 @@ export default function InstagramAutoPage() {
                           background: isSel ? 'rgba(0, 222, 133, 0.1)' : 'var(--bg-secondary)',
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                          <strong style={{ fontSize: '0.9rem' }}>@{chat.username || chat.userId || chat.id}</strong>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', gap: '0.4rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                            <span style={{
+                              fontSize: '0.65rem',
+                              fontWeight: 800,
+                              padding: '0.12rem 0.4rem',
+                              borderRadius: '6px',
+                              background: chat.channel === 'facebook' ? 'rgba(24, 119, 242, 0.18)' : 'rgba(221, 42, 123, 0.16)',
+                              color: chat.channel === 'facebook' ? '#60a5fa' : '#f472b6',
+                              flexShrink: 0,
+                            }}>
+                              {chat.channel === 'facebook' ? 'FB' : 'IG'}
+                            </span>
+                            <strong style={{ fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {chat.channel === 'facebook' ? (chat.username || chat.userId || chat.id) : `@${chat.username || chat.userId || chat.id}`}
+                            </strong>
+                          </div>
                           <span style={{
                             fontSize: '0.7rem',
                             fontWeight: 700,
@@ -850,6 +920,7 @@ export default function InstagramAutoPage() {
                             borderRadius: '999px',
                             background: chat.botPaused ? 'rgba(245, 158, 11, 0.15)' : 'rgba(0, 222, 133, 0.15)',
                             color: chat.botPaused ? '#f59e0b' : '#00DE85',
+                            flexShrink: 0,
                           }}>
                             {chat.botPaused ? 'Manual' : 'Bot ON'}
                           </span>
@@ -876,7 +947,18 @@ export default function InstagramAutoPage() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                     {logs.slice(0, 8).map((log) => (
                       <div key={log.id} style={{ fontSize: '0.78rem', padding: '0.5rem 0.65rem', borderRadius: '8px', background: 'var(--bg-secondary)' }}>
-                        <strong>@{log.username}</strong> → {log.ruleName} ({log.dmSent ? 'DM enviado' : 'Pendiente token'})
+                        <span style={{
+                          fontSize: '0.65rem',
+                          fontWeight: 800,
+                          padding: '0.1rem 0.35rem',
+                          borderRadius: '4px',
+                          marginRight: '0.35rem',
+                          background: log.channel === 'facebook' ? 'rgba(24, 119, 242, 0.18)' : 'rgba(221, 42, 123, 0.16)',
+                          color: log.channel === 'facebook' ? '#60a5fa' : '#f472b6',
+                        }}>
+                          {log.channel === 'facebook' ? 'FB' : 'IG'}
+                        </span>
+                        <strong>{log.channel === 'facebook' ? log.username : `@${log.username}`}</strong> → {log.ruleName} ({log.dmSent ? 'DM enviado' : 'Pendiente token'})
                         {log.error && <div style={{ color: '#ef4444', marginTop: '0.2rem' }}>{log.error}</div>}
                       </div>
                     ))}
@@ -905,8 +987,26 @@ export default function InstagramAutoPage() {
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.75rem', marginBottom: '0.75rem', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <div>
-                      <strong style={{ fontSize: '0.98rem' }}>@{selectedChat.username || selectedChat.userId}</strong>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>ID: {selectedChat.userId || selectedChat.id}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <span style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          padding: '0.15rem 0.45rem',
+                          borderRadius: '6px',
+                          background: selectedChat.channel === 'facebook' ? 'rgba(24, 119, 242, 0.18)' : 'rgba(221, 42, 123, 0.16)',
+                          color: selectedChat.channel === 'facebook' ? '#60a5fa' : '#f472b6',
+                        }}>
+                          {selectedChat.channel === 'facebook' ? 'Facebook Messenger' : 'Instagram'}
+                        </span>
+                        <strong style={{ fontSize: '0.98rem' }}>
+                          {selectedChat.channel === 'facebook'
+                            ? (selectedChat.username || selectedChat.userId)
+                            : `@${selectedChat.username || selectedChat.userId}`}
+                        </strong>
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                        ID: {selectedChat.userId || selectedChat.id}
+                      </div>
                     </div>
                     <button
                       onClick={() => handleToggleBotForChat(selectedChat)}
@@ -932,6 +1032,7 @@ export default function InstagramAutoPage() {
                   <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.6rem', paddingRight: '0.25rem' }}>
                     {chatMessages.map((msg) => {
                       const isUser = msg.sender === 'user';
+                      const isFb = (msg.channel || selectedChat.channel) === 'facebook';
                       return (
                         <div
                           key={msg.id}
@@ -948,7 +1049,7 @@ export default function InstagramAutoPage() {
                           }}
                         >
                           <div style={{ fontSize: '0.7rem', fontWeight: 700, opacity: 0.7, marginBottom: '0.2rem' }}>
-                            {isUser ? 'Usuario IG' : msg.sender === 'bot' ? '🤖 Bot Automático' : '👤 Admin Manual'}
+                            {isUser ? (isFb ? 'Usuario FB' : 'Usuario IG') : msg.sender === 'bot' ? '🤖 Bot Automático' : '👤 Admin Manual'}
                           </div>
                           {msg.text}
                         </div>
@@ -1065,13 +1166,88 @@ export default function InstagramAutoPage() {
               </div>
 
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Pasos en Meta for Developers:</strong>
+                <strong style={{ color: 'var(--text-primary)' }}>Pasos en Meta for Developers (Instagram):</strong>
                 <ol style={{ paddingLeft: '1.1rem', margin: '0.4rem 0 0 0' }}>
                   <li>Abre tu App en <strong>developers.facebook.com</strong> → <em>Instagram API with Instagram Login</em>.</li>
                   <li>Genera el token de la cuenta profesional de Escuela MPS y guarda <code>INSTAGRAM_ACCESS_TOKEN</code> e <code>INSTAGRAM_USER_ID</code> en Vercel (luego haz Redeploy).</li>
                   <li>En <strong>Configurar Webhooks</strong>, pega la URL y el Verify Token de arriba y pulsa <em>Verificar y guardar</em>.</li>
                   <li>Suscríbete a los campos <code>comments</code>, <code>messages</code> y <code>messaging_postbacks</code>.</li>
                 </ol>
+              </div>
+
+              {/* FACEBOOK PAGE / MESSENGER */}
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.3rem', borderTop: '1px solid var(--glass-border)' }}>
+                <h3 style={{ margin: '0 0 0.4rem 0', fontSize: '1.05rem', fontWeight: 800, color: '#60a5fa' }}>
+                  Conexión Facebook Page y Messenger
+                </h3>
+                <p style={{ margin: '0 0 0.9rem 0', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  Variables de Facebook en Vercel → Settings → Environment Variables:
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.8rem', borderRadius: '10px', background: 'var(--bg-secondary)', fontSize: '0.83rem' }}>
+                    <code>FACEBOOK_PAGE_ACCESS_TOKEN</code>
+                    <span style={{ fontWeight: 700, color: metaStatus.facebook?.hasAccessToken ? '#00DE85' : '#f59e0b' }}>
+                      {metaStatus.facebook?.hasAccessToken ? '✓ Configurado' : 'Pendiente'}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.8rem', borderRadius: '10px', background: 'var(--bg-secondary)', fontSize: '0.83rem' }}>
+                    <code>FACEBOOK_PAGE_ID</code>
+                    <span style={{ fontWeight: 700, color: metaStatus.facebook?.hasPageId ? '#00DE85' : '#f59e0b' }}>
+                      {metaStatus.facebook?.hasPageId ? `✓ ${metaStatus.facebook.pageIdPreview}` : 'Pendiente'}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', marginBottom: '1rem' }}>
+                  <div style={{ padding: '0.75rem', borderRadius: '10px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.3rem', fontWeight: 700 }}>
+                      Webhook Facebook Page
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <code style={{ fontSize: '0.78rem', wordBreak: 'break-all' }}>
+                        {metaStatus.facebook?.webhookUrl || 'https://www.escuelamps.com/api/facebook/webhook'}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(metaStatus.facebook?.webhookUrl || 'https://www.escuelamps.com/api/facebook/webhook', 'fb_url')}
+                        style={{ padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid var(--glass-border)', background: 'var(--panel-bg)', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}
+                      >
+                        {copiedField === 'fb_url' ? <Check size={13} color="#00DE85" /> : <Copy size={13} />}
+                        {copiedField === 'fb_url' ? 'Copiado' : 'Copiar'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ padding: '0.75rem', borderRadius: '10px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: '0.3rem', fontWeight: 700 }}>
+                      Token de Verificación Facebook
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <code style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                        {metaStatus.facebook?.verifyToken || 'escuelamps_fb_2026'}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(metaStatus.facebook?.verifyToken || 'escuelamps_fb_2026', 'fb_token')}
+                        style={{ padding: '0.35rem 0.65rem', borderRadius: '6px', border: '1px solid var(--glass-border)', background: 'var(--panel-bg)', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}
+                      >
+                        {copiedField === 'fb_token' ? <Check size={13} color="#00DE85" /> : <Copy size={13} />}
+                        {copiedField === 'fb_token' ? 'Copiado' : 'Copiar'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>Pasos en Meta for Developers (Facebook):</strong>
+                  <ol style={{ paddingLeft: '1.1rem', margin: '0.35rem 0 0 0' }}>
+                    <li>En tu misma app <strong>mps-asistente</strong> → <em>Casos de uso → Agregar casos de uso</em> → agrega <strong>Messenger</strong>.</li>
+                    <li>Conecta la Página de Facebook de Escuela MPS, genera el <em>Page Access Token</em> y guarda <code>FACEBOOK_PAGE_ACCESS_TOKEN</code> y <code>FACEBOOK_PAGE_ID</code> en Vercel (+ Redeploy).</li>
+                    <li>En Webhooks (objeto <strong>Page</strong>), pega la URL y Verify Token de Facebook arriba.</li>
+                    <li>Suscríbete a <code>feed</code> (comentarios) y <code>messages</code> / <code>messaging_postbacks</code> (Messenger).</li>
+                  </ol>
+                </div>
               </div>
             </div>
 
@@ -1082,10 +1258,45 @@ export default function InstagramAutoPage() {
                 <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Simulador en Vivo</h2>
               </div>
               <p style={{ margin: '0 0 1rem 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                Prueba tus reglas aquí antes de conectar Meta para ver exactamente qué responderá el bot.
+                Prueba tus reglas aquí para Instagram o Facebook antes de activar una campaña.
               </p>
 
               <form onSubmit={handleRunSimulator} style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setSimChannel('instagram')}
+                    style={{
+                      padding: '0.55rem',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      border: simChannel === 'instagram' ? '1.5px solid #ec4899' : '1px solid var(--glass-border)',
+                      background: simChannel === 'instagram' ? 'rgba(221, 42, 123, 0.14)' : 'var(--bg-secondary)',
+                      color: simChannel === 'instagram' ? '#f472b6' : 'var(--text-primary)',
+                    }}
+                  >
+                    Instagram
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSimChannel('facebook')}
+                    style={{
+                      padding: '0.55rem',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      cursor: 'pointer',
+                      border: simChannel === 'facebook' ? '1.5px solid #3b82f6' : '1px solid var(--glass-border)',
+                      background: simChannel === 'facebook' ? 'rgba(24, 119, 242, 0.14)' : 'var(--bg-secondary)',
+                      color: simChannel === 'facebook' ? '#60a5fa' : 'var(--text-primary)',
+                    }}
+                  >
+                    Facebook
+                  </button>
+                </div>
+
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                   <button
                     type="button"
@@ -1256,7 +1467,7 @@ export default function InstagramAutoPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
-                {editingRuleId ? 'Editar Automatización' : 'Nueva Automatización Instagram'}
+                {editingRuleId ? 'Editar Automatización' : 'Nueva Automatización'}
               </h2>
               <button
                 type="button"
@@ -1281,19 +1492,36 @@ export default function InstagramAutoPage() {
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                  Cuándo se activa
-                </label>
-                <select
-                  value={ruleForm.trigger}
-                  onChange={(e) => setRuleForm((p) => ({ ...p, trigger: e.target.value }))}
-                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
-                >
-                  <option value="comment">Comentario en Reel / Post</option>
-                  <option value="dm">Mensaje Directo (DM) / Historia</option>
-                  <option value="both">Ambos (Comentario y DM)</option>
-                </select>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    Canal
+                  </label>
+                  <select
+                    value={ruleForm.channel || 'instagram'}
+                    onChange={(e) => setRuleForm((p) => ({ ...p, channel: e.target.value }))}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="both">Instagram + Facebook</option>
+                    <option value="instagram">Solo Instagram</option>
+                    <option value="facebook">Solo Facebook</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    Cuándo se activa
+                  </label>
+                  <select
+                    value={ruleForm.trigger}
+                    onChange={(e) => setRuleForm((p) => ({ ...p, trigger: e.target.value }))}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid var(--glass-border)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="comment">Comentario en Reel / Post</option>
+                    <option value="dm">DM / Messenger / Historia</option>
+                    <option value="both">Ambos (Comentario y DM)</option>
+                  </select>
+                </div>
               </div>
 
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer' }}>
