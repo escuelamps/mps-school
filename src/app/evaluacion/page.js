@@ -78,15 +78,18 @@ function EvaluacionContent() {
     segundoInstrumento: '',
     instrumentos: ['canto'],
     modalidad: 'sede', // 'sede' | 'domicilio' | 'virtual'
-    // Bloque 3: Gustos Musicales
+    // Bloque 3: Gustos Musicales (hasta 2 géneros)
     gustosGeneros: ['Rock & Pop'],
     artistasFavoritos: '',
-    // Bloque 4: Diagnóstico Rítmico y Melódico
+    // Bloque 4: Diagnóstico Rítmico, Melódico y Canal (hasta 2 opciones por pregunta)
     nivelRitmo: 'intermedio', // 'cero' | 'basico' | 'intermedio' | 'avanzado'
+    nivelesRitmo: ['intermedio'],
     nivelMelodia: 'intermedio', // 'cero' | 'basico' | 'intermedio' | 'avanzado'
+    nivelesMelodia: ['intermedio'],
+    canalesAprendizaje: ['auditiva'],
     memoriaVisual: 'buena', // 'basica' | 'buena' | 'excelente'
     memoriaMotora: 'buena', // 'basica' | 'buena' | 'excelente'
-    memoriaAuditiva: 'buena', // 'basica' | 'buena' | 'excelente'
+    memoriaAuditiva: 'excelente', // 'basica' | 'buena' | 'excelente'
     // Bloque 5: Metas y Motivación
     objetivoPrincipal: 'tocar-en-vivo', // 'tocar-en-vivo' | 'satisfaccion-personal' | 'vencer-miedo' | 'preuniversitario' | 'produccion'
     horasPracticaSemana: '3-a-5',
@@ -149,15 +152,67 @@ function EvaluacionContent() {
     }
   };
 
-  // Manejar toggle de chips de género
+  // Manejar toggle de chips de género (máximo 2)
   const handleToggleGenre = (genre) => {
     setFormData(prev => {
-      const exists = prev.gustosGeneros.includes(genre);
-      const updated = exists 
-        ? prev.gustosGeneros.filter(g => g !== genre)
-        : [...prev.gustosGeneros, genre];
-      return { ...prev, gustosGeneros: updated };
+      const current = prev.gustosGeneros || [];
+      if (current.includes(genre)) {
+        return { ...prev, gustosGeneros: current.filter(g => g !== genre) };
+      }
+      if (current.length >= 2) return prev;
+      return { ...prev, gustosGeneros: [...current, genre] };
     });
+    if (formErrors.gustosGeneros) {
+      setFormErrors(prev => ({ ...prev, gustosGeneros: null }));
+    }
+  };
+
+  // Manejar selección de hasta 2 opciones en preguntas del Paso 4 (Ritmo / Melodía)
+  const handleToggleStep4Option = (arrayField, primaryField, value, errorKey) => {
+    setFormData(prev => {
+      const current = prev[arrayField] || [];
+      let updated;
+      if (current.includes(value)) {
+        updated = current.filter(v => v !== value);
+      } else if (current.length < 2) {
+        updated = [...current, value];
+      } else {
+        return prev;
+      }
+      return {
+        ...prev,
+        [arrayField]: updated,
+        [primaryField]: updated[0] || ''
+      };
+    });
+    if (formErrors[errorKey]) {
+      setFormErrors(prev => ({ ...prev, [errorKey]: null }));
+    }
+  };
+
+  // Manejar selección de hasta 2 canales de aprendizaje (Auditivo / Visual / Corporal-Motriz)
+  const handleToggleCanal = (canalId) => {
+    setFormData(prev => {
+      const current = prev.canalesAprendizaje || [];
+      let updated;
+      if (current.includes(canalId)) {
+        updated = current.filter(c => c !== canalId);
+      } else if (current.length < 2) {
+        updated = [...current, canalId];
+      } else {
+        return prev;
+      }
+      return {
+        ...prev,
+        canalesAprendizaje: updated,
+        memoriaAuditiva: updated.includes('auditiva') ? 'excelente' : 'buena',
+        memoriaVisual: updated.includes('visual') ? 'excelente' : 'buena',
+        memoriaMotora: updated.includes('motora') ? 'excelente' : 'buena'
+      };
+    });
+    if (formErrors.canalesAprendizaje) {
+      setFormErrors(prev => ({ ...prev, canalesAprendizaje: null }));
+    }
   };
 
   // Validaciones por paso
@@ -178,6 +233,24 @@ function EvaluacionContent() {
     if (step === 2) {
       if (!formData.instrumentos || formData.instrumentos.length === 0) {
         errors.instrumentos = 'Selecciona al menos 1 instrumento o área de interés (puedes elegir hasta 2)';
+      }
+    }
+
+    if (step === 3) {
+      if (!formData.gustosGeneros || formData.gustosGeneros.length === 0) {
+        errors.gustosGeneros = 'Selecciona al menos 1 género musical (puedes elegir hasta 2)';
+      }
+    }
+
+    if (step === 4) {
+      if (!formData.nivelesRitmo || formData.nivelesRitmo.length === 0) {
+        errors.nivelesRitmo = 'Selecciona al menos 1 opción de pulso y ritmo (puedes elegir hasta 2)';
+      }
+      if (!formData.nivelesMelodia || formData.nivelesMelodia.length === 0) {
+        errors.nivelesMelodia = 'Selecciona al menos 1 opción de melodía (puedes elegir hasta 2)';
+      }
+      if (!formData.canalesAprendizaje || formData.canalesAprendizaje.length === 0) {
+        errors.canalesAprendizaje = 'Selecciona al menos 1 canal de aprendizaje (puedes elegir hasta 2)';
       }
     }
 
@@ -323,6 +396,10 @@ function EvaluacionContent() {
       };
       const exp = expMap[formData.experienciaPrevia] || expMap.algo;
 
+      const ritmoSel = (formData.nivelesRitmo && formData.nivelesRitmo.length > 0) ? formData.nivelesRitmo : [formData.nivelRitmo || 'intermedio'];
+      const melodiaSel = (formData.nivelesMelodia && formData.nivelesMelodia.length > 0) ? formData.nivelesMelodia : [formData.nivelMelodia || 'intermedio'];
+      const canalesSel = (formData.canalesAprendizaje && formData.canalesAprendizaje.length > 0) ? formData.canalesAprendizaje : ['auditiva'];
+
       formParams.append('entry.1449005772', formData.nombre);
       formParams.append('entry.1432928852', formData.edad);
       formParams.append('entry.1979939414', formData.acudiente || 'N/A');
@@ -332,8 +409,8 @@ function EvaluacionContent() {
       formParams.append('entry.1693510977', modalidadMap[formData.modalidad] || 'Presencial sede  Bogota');
       formParams.append('entry.262002855', 'Evaluación Web Automática (Escuela MPS)');
       formParams.append('entry.978796520', (formData.gustosGeneros || []).join(', ') + (formData.artistasFavoritos ? ' | Artistas: ' + formData.artistasFavoritos : ''));
-      formParams.append('entry.1895960589', ritmoMap[formData.nivelRitmo] || 'lleva el ritmo con palmas y voz');
-      formParams.append('entry.75022702', melodiaMap[formData.nivelMelodia] || 'entonación  ( melodias sencillas )');
+      formParams.append('entry.1895960589', ritmoMap[ritmoSel[0]] || 'lleva el ritmo con palmas y voz');
+      formParams.append('entry.75022702', melodiaMap[melodiaSel[0]] || 'entonación  ( melodias sencillas )');
       formParams.append('entry.1417510538', memoriaVisualMap[formData.memoriaVisual] || 'Buena');
       formParams.append('entry.1046162655', memoriaVisualMap[formData.memoriaMotora] || 'Buena');
       formParams.append('entry.532865805', memoriaVisualMap[formData.memoriaAuditiva] || 'Buena');
@@ -341,14 +418,14 @@ function EvaluacionContent() {
       formParams.append('entry.1164333232', exp.tono);
       formParams.append('entry.1662328317', exp.pos);
       formParams.append('entry.437726881', exp.acordes);
-      formParams.append('entry.1432138823', formData.nivelRitmo === 'avanzado' || formData.nivelMelodia === 'avanzado' ? 'Conoce escalas y ejercicios' : 'Patrones iniciales');
+      formParams.append('entry.1432138823', ritmoSel.includes('avanzado') || melodiaSel.includes('avanzado') ? 'Conoce escalas y ejercicios' : 'Patrones iniciales');
       formParams.append('entry.1678672675', formData.artistasFavoritos || 'Repertorio por definir en primera sesión');
-      formParams.append('entry.1753785173', formData.nivelMelodia === 'avanzado' ? 'Lectura fluida' : formData.nivelMelodia === 'intermedio' ? 'Lectura básica' : 'Sin lectura previa');
+      formParams.append('entry.1753785173', melodiaSel.includes('avanzado') ? 'Lectura fluida' : melodiaSel.includes('intermedio') ? 'Lectura básica' : 'Sin lectura previa');
       formParams.append('entry.2082785492', `${diagnosis.profileTag} - Programa sugerido: ${diagnosis.programTitle}`);
       formParams.append('entry.1207950717', `Estudiante proactivo con alta disposición hacia la práctica (${formData.horasPracticaSemana} hrs/semana)`);
       formParams.append('entry.227217071', `Objetivo: ${formData.objetivoPrincipal} | Tiempo semanal: ${formData.horasPracticaSemana} horas`);
       formParams.append('entry.581543841', `Modalidad sugerida: ${diagnosis.modalityRecommended} | Enfoque: ${diagnosis.programTitle}`);
-      formParams.append('entry.545887906', 'Evaluación interactiva completada desde escuelamps.com/evaluacion');
+      formParams.append('entry.545887906', `Evaluación web | Ritmo: ${ritmoSel.join(' + ')} | Melodía: ${melodiaSel.join(' + ')} | Canales: ${canalesSel.join(' + ')}`);
 
       await fetch(GOOGLE_FORM_ACTION, {
         method: 'POST',
@@ -637,15 +714,35 @@ function EvaluacionContent() {
               <h1 style={{ fontSize: '1.9rem', fontWeight: 900, margin: '0 0 0.5rem 0', lineHeight: 1.2 }}>
                 La música que te inspira: <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>¿qué te gusta escuchar?</span>
               </h1>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
-                En Escuela MPS aprendes con la música que amas. Selecciona tus géneros favoritos:
-              </p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
+                  En Escuela MPS aprendes con la música que amas. Selecciona hasta <strong>2 géneros favoritos</strong>:
+                </p>
+                <span style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  padding: '0.28rem 0.7rem',
+                  borderRadius: '20px',
+                  background: (formData.gustosGeneros?.length || 0) === 2 ? 'rgba(0, 222, 133, 0.18)' : 'var(--bg-secondary)',
+                  color: (formData.gustosGeneros?.length || 0) > 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                  border: '1px solid var(--glass-border)'
+                }}>
+                  {formData.gustosGeneros?.length || 0} de 2 seleccionados
+                </span>
+              </div>
+              {formErrors.gustosGeneros && (
+                <p style={{ color: '#ef4444', fontSize: '0.82rem', fontWeight: 700, marginTop: '0.6rem', marginBottom: 0 }}>
+                  {formErrors.gustosGeneros}
+                </p>
+              )}
             </div>
 
             {/* Nube de Chips de Géneros */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '2rem' }}>
               {GENRES_OPTIONS.map(genre => {
-                const isSelected = formData.gustosGeneros.includes(genre);
+                const selectedList = formData.gustosGeneros || [];
+                const isSelected = selectedList.includes(genre);
+                const isMaxReached = selectedList.length >= 2 && !isSelected;
                 return (
                   <button
                     key={genre}
@@ -659,7 +756,8 @@ function EvaluacionContent() {
                       borderRadius: '25px',
                       fontSize: '0.88rem',
                       fontWeight: 700,
-                      cursor: 'pointer',
+                      cursor: isMaxReached ? 'not-allowed' : 'pointer',
+                      opacity: isMaxReached ? 0.5 : 1,
                       transition: 'all 0.15s ease'
                     }}
                   >
@@ -697,15 +795,23 @@ function EvaluacionContent() {
                 Diagnóstico inicial: <span style={{ color: 'var(--accent)', fontStyle: 'italic' }}>¿cómo sientes el ritmo y el oído?</span>
               </h1>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
-                Sé totalmente sincero. No hay respuestas correctas o incorrectas; esto calibra el punto de partida exacto de tu Ruta.
+                Sé totalmente sincero. Puedes seleccionar hasta <strong>2 opciones</strong> en cada pregunta para describir mejor tu punto de partida.
               </p>
             </div>
 
             {/* Pregunta 1: Ritmo */}
             <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--glass-border)', marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.92rem', fontWeight: 800, marginBottom: '0.8rem' }}>
-                1. ¿Cómo te desenvuelves con el pulso y el ritmo?
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.8rem' }}>
+                <label style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0 }}>
+                  1. ¿Cómo te desenvuelves con el pulso y el ritmo?
+                </label>
+                <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '20px', background: (formData.nivelesRitmo?.length || 0) === 2 ? 'rgba(0, 222, 133, 0.18)' : 'var(--bg-primary)', color: 'var(--accent)', border: '1px solid var(--glass-border)' }}>
+                  {formData.nivelesRitmo?.length || 0} de 2
+                </span>
+              </div>
+              {formErrors.nivelesRitmo && (
+                <p style={{ color: '#ef4444', fontSize: '0.8rem', fontWeight: 700, margin: '0 0 0.6rem 0' }}>{formErrors.nivelesRitmo}</p>
+              )}
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.6rem' }}>
                 {[
@@ -714,20 +820,25 @@ function EvaluacionContent() {
                   { id: 'intermedio', label: 'Reconozco figuras rítmicas', desc: 'Sé identificar compases básicos (4/4, 3/4) y cambios de tempo' },
                   { id: 'avanzado', label: 'Domino lectura rítmica fluida', desc: 'Síncopas, contratiempos y métricas compuestas' }
                 ].map(r => {
-                  const isSel = formData.nivelRitmo === r.id;
+                  const selectedList = formData.nivelesRitmo || [];
+                  const selIndex = selectedList.indexOf(r.id);
+                  const isSel = selIndex !== -1;
+                  const isMaxReached = selectedList.length >= 2 && !isSel;
                   return (
                     <div
                       key={r.id}
-                      onClick={() => handleChange('nivelRitmo', r.id)}
+                      onClick={() => handleToggleStep4Option('nivelesRitmo', 'nivelRitmo', r.id, 'nivelesRitmo')}
                       style={{
                         background: isSel ? 'rgba(0, 222, 133, 0.12)' : 'var(--bg-primary)',
                         border: isSel ? '2px solid var(--accent)' : '1px solid var(--glass-border)',
                         borderRadius: '10px',
                         padding: '0.85rem 1rem',
-                        cursor: 'pointer',
+                        cursor: isMaxReached ? 'not-allowed' : 'pointer',
+                        opacity: isMaxReached ? 0.55 : 1,
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between'
+                        justifyContent: 'space-between',
+                        gap: '0.5rem'
                       }}
                     >
                       <div>
@@ -736,7 +847,12 @@ function EvaluacionContent() {
                         </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{r.desc}</div>
                       </div>
-                      {isSel && <CheckCircle2 size={18} color="var(--accent)" />}
+                      {isSel && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent)' }}>{selIndex + 1}°</span>
+                          <CheckCircle2 size={18} color="var(--accent)" />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -745,9 +861,17 @@ function EvaluacionContent() {
 
             {/* Pregunta 2: Melodía y Entonación */}
             <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--glass-border)', marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.92rem', fontWeight: 800, marginBottom: '0.8rem' }}>
-                2. ¿Cómo percibes las notas musicales y la melodía?
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.8rem' }}>
+                <label style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0 }}>
+                  2. ¿Cómo percibes las notas musicales y la melodía?
+                </label>
+                <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '20px', background: (formData.nivelesMelodia?.length || 0) === 2 ? 'rgba(0, 222, 133, 0.18)' : 'var(--bg-primary)', color: 'var(--accent)', border: '1px solid var(--glass-border)' }}>
+                  {formData.nivelesMelodia?.length || 0} de 2
+                </span>
+              </div>
+              {formErrors.nivelesMelodia && (
+                <p style={{ color: '#ef4444', fontSize: '0.8rem', fontWeight: 700, margin: '0 0 0.6rem 0' }}>{formErrors.nivelesMelodia}</p>
+              )}
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.6rem' }}>
                 {[
@@ -756,20 +880,25 @@ function EvaluacionContent() {
                   { id: 'intermedio', label: 'Conozco la escala de Do y notas básicas', desc: 'Ubico notas en el teclado/mástil y reconozco acordes mayores y menores' },
                   { id: 'avanzado', label: 'Leo partitura o cifrado americano', desc: 'Puedo interpretar una melodía escrita en pentagrama' }
                 ].map(m => {
-                  const isSel = formData.nivelMelodia === m.id;
+                  const selectedList = formData.nivelesMelodia || [];
+                  const selIndex = selectedList.indexOf(m.id);
+                  const isSel = selIndex !== -1;
+                  const isMaxReached = selectedList.length >= 2 && !isSel;
                   return (
                     <div
                       key={m.id}
-                      onClick={() => handleChange('nivelMelodia', m.id)}
+                      onClick={() => handleToggleStep4Option('nivelesMelodia', 'nivelMelodia', m.id, 'nivelesMelodia')}
                       style={{
                         background: isSel ? 'rgba(0, 222, 133, 0.12)' : 'var(--bg-primary)',
                         border: isSel ? '2px solid var(--accent)' : '1px solid var(--glass-border)',
                         borderRadius: '10px',
                         padding: '0.85rem 1rem',
-                        cursor: 'pointer',
+                        cursor: isMaxReached ? 'not-allowed' : 'pointer',
+                        opacity: isMaxReached ? 0.55 : 1,
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between'
+                        justifyContent: 'space-between',
+                        gap: '0.5rem'
                       }}
                     >
                       <div>
@@ -778,7 +907,12 @@ function EvaluacionContent() {
                         </div>
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{m.desc}</div>
                       </div>
-                      {isSel && <CheckCircle2 size={18} color="var(--accent)" />}
+                      {isSel && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent)' }}>{selIndex + 1}°</span>
+                          <CheckCircle2 size={18} color="var(--accent)" />
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -787,12 +921,20 @@ function EvaluacionContent() {
 
             {/* Pregunta 3: Sección 2.3 Memoria (Visual, Motora, Auditiva) */}
             <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--glass-border)' }}>
-              <label style={{ display: 'block', fontSize: '0.92rem', fontWeight: 800, marginBottom: '0.4rem' }}>
-                3. ¿Qué canal de aprendizaje te resulta más natural?
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+                <label style={{ fontSize: '0.92rem', fontWeight: 800, margin: 0 }}>
+                  3. ¿Qué canal de aprendizaje te resulta más natural?
+                </label>
+                <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: '20px', background: (formData.canalesAprendizaje?.length || 0) === 2 ? 'rgba(0, 222, 133, 0.18)' : 'var(--bg-primary)', color: 'var(--accent)', border: '1px solid var(--glass-border)' }}>
+                  {formData.canalesAprendizaje?.length || 0} de 2
+                </span>
+              </div>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', margin: '0 0 1rem 0' }}>
-                Selecciona cómo recuerdas mejor la música y los ejercicios:
+                Selecciona hasta <strong>2 canales</strong> con los que recuerdas mejor la música y los ejercicios:
               </p>
+              {formErrors.canalesAprendizaje && (
+                <p style={{ color: '#ef4444', fontSize: '0.8rem', fontWeight: 700, margin: '0 0 0.8rem 0' }}>{formErrors.canalesAprendizaje}</p>
+              )}
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.8rem' }}>
                 {[
@@ -800,25 +942,33 @@ function EvaluacionContent() {
                   { id: 'visual', title: '👁️ Visual', desc: 'Aprendo viendo videos, diagramas, esquemas o partituras' },
                   { id: 'motora', title: '✋ Corporal / Motriz', desc: 'Aprendo con la memoria física de los dedos y repetición' }
                 ].map(mem => {
-                  const isSel = formData.memoriaAuditiva === mem.id || (mem.id === 'auditiva' && formData.memoriaAuditiva === 'buena');
+                  const selectedList = formData.canalesAprendizaje || [];
+                  const selIndex = selectedList.indexOf(mem.id);
+                  const isSel = selIndex !== -1;
+                  const isMaxReached = selectedList.length >= 2 && !isSel;
                   return (
                     <div
                       key={mem.id}
-                      onClick={() => {
-                        handleChange('memoriaAuditiva', mem.id);
-                        handleChange('memoriaVisual', mem.id);
-                        handleChange('memoriaMotora', mem.id);
-                      }}
+                      onClick={() => handleToggleCanal(mem.id)}
                       style={{
                         background: isSel ? 'rgba(0, 222, 133, 0.12)' : 'var(--bg-primary)',
                         border: isSel ? '2px solid var(--accent)' : '1px solid var(--glass-border)',
                         borderRadius: '12px',
                         padding: '1rem',
-                        cursor: 'pointer'
+                        cursor: isMaxReached ? 'not-allowed' : 'pointer',
+                        opacity: isMaxReached ? 0.55 : 1
                       }}
                     >
-                      <div style={{ fontWeight: 800, fontSize: '0.92rem', color: isSel ? 'var(--accent)' : 'var(--text-primary)', marginBottom: '0.3rem' }}>
-                        {mem.title}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.92rem', color: isSel ? 'var(--accent)' : 'var(--text-primary)' }}>
+                          {mem.title}
+                        </div>
+                        {isSel && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent)' }}>{selIndex + 1}°</span>
+                            <CheckCircle2 size={16} color="var(--accent)" />
+                          </div>
+                        )}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
                         {mem.desc}
