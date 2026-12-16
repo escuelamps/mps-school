@@ -45,7 +45,7 @@ export async function POST(request) {
       .update(rawSignature)
       .digest('hex');
 
-    const host = process.env.NEXT_PUBLIC_BASE_URL || 'https://escuelamps.com';
+    const host = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.escuelamps.com';
     const redirectionUrl = `${host}/checkout?status=approved&order=${cleanOrderId}`;
 
     // Limpieza estricta de descripción: Bold exige máximo 100 caracteres y sin caracteres especiales

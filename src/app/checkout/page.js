@@ -281,6 +281,8 @@ function CheckoutContent() {
   const [submitting, setSubmitting] = useState(false);
   const [formErrors, setFormErrors] = useState({});
   const [successOrder, setSuccessOrder] = useState(null);
+  const [pendingBoldOrder, setPendingBoldOrder] = useState(null);
+  const [boldLaunchError, setBoldLaunchError] = useState('');
   const [habeasAccepted, setHabeasAccepted] = useState(false);
 
   // Cupón de descuento
@@ -698,9 +700,10 @@ function CheckoutContent() {
         }
       }
 
-      // Si es Bold (tarjeta o PSE), abrir pasarela segura de confirmación
+      // Si es Bold (tarjeta o PSE), preparar orden y abrir pasarela segura
       if (activeMethod !== 'nequi') {
         try {
+          setBoldLaunchError('');
           const resBold = await fetch('/api/checkout/bold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -716,6 +719,15 @@ function CheckoutContent() {
           const boldData = await resBold.json();
 
           if (boldData.success) {
+            const boldPayload = {
+              boldData,
+              orderId: docRef.id,
+              total: totalPrice,
+              titulo: productTitle,
+              metodoPago: activeMethod
+            };
+            setPendingBoldOrder(boldPayload);
+
             const launchBoldModal = () => {
               try {
                 if (typeof window !== 'undefined' && window.BoldCheckout) {
@@ -729,7 +741,6 @@ function CheckoutContent() {
                     redirectionUrl: String(boldData.redirectionUrl)
                   });
                   checkout.open();
-                  setSubmitting(false);
                   return true;
                 }
               } catch (openErr) {
@@ -739,43 +750,34 @@ function CheckoutContent() {
             };
 
             if (launchBoldModal()) {
+              setSubmitting(false);
               return;
             }
 
-            // Si el script de Bold no estaba listo aún, inyectarlo dinámicamente y abrir
+            // Si el script de Bold aún no terminó de cargar, inyectarlo y dejar el botón síncrono listo
             if (typeof window !== 'undefined') {
               const script = document.createElement('script');
               script.src = 'https://checkout.bold.co/library/boldPaymentButton.js';
               script.onload = () => {
-                if (!launchBoldModal()) {
-                  setSubmitting(false);
-                  setSuccessOrder({
-                    id: docRef.id,
-                    cliente: orderData.cliente,
-                    producto: orderData.producto,
-                    total: totalPrice,
-                    metodoPago: activeMethod,
-                    fecha: orderData.fecha
-                  });
-                }
+                launchBoldModal();
               };
               script.onerror = () => {
-                setSubmitting(false);
-                setSuccessOrder({
-                  id: docRef.id,
-                  cliente: orderData.cliente,
-                  producto: orderData.producto,
-                  total: totalPrice,
-                  metodoPago: activeMethod,
-                  fecha: orderData.fecha
-                });
+                setBoldLaunchError('No se pudo cargar el script de Bold en este navegador. Intenta abrir en Chrome o Safari.');
               };
               document.head.appendChild(script);
-              return;
             }
+            setSubmitting(false);
+            return;
+          } else {
+            setBoldLaunchError(boldData.error || 'No se pudo iniciar la pasarela Bold.');
+            setSubmitting(false);
+            return;
           }
         } catch (boldErr) {
           console.error('Error invocando pasarela Bold:', boldErr);
+          setBoldLaunchError('Error de conexión con la pasarela Bold. Intenta nuevamente.');
+          setSubmitting(false);
+          return;
         }
       }
 
@@ -812,6 +814,130 @@ function CheckoutContent() {
           </div>
         </div>
       </header>
+
+      {/* MODAL SÍNCRONO DE PAGO BOLD (GARANTIZA APERTURA EN SAFARI / IPHONE / INSTAGRAM) */}
+      {pendingBoldOrder && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 15, 17, 0.88)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 110,
+          padding: '1.25rem'
+        }}>
+          <div style={{
+            background: 'var(--bg-secondary)',
+            border: '1.5px solid var(--accent)',
+            borderRadius: '20px',
+            padding: '2rem 1.5rem',
+            maxWidth: '480px',
+            width: '100%',
+            textAlign: 'center',
+            boxShadow: '0 20px 50px rgba(0, 222, 133, 0.2)',
+            color: 'var(--text-primary)'
+          }}>
+            <div style={{
+              width: '58px',
+              height: '58px',
+              borderRadius: '50%',
+              background: 'rgba(0, 222, 133, 0.15)',
+              color: 'var(--accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.1rem auto'
+            }}>
+              <Lock size={28} />
+            </div>
+
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 0.5rem 0' }}>
+              Orden Lista para Pagar en Bold
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5, margin: '0 0 1.2rem 0' }}>
+              Si la pasarela no se abrió automáticamente en tu navegador, toca el botón verde para abrir <strong>Bold ({pendingBoldOrder.metodoPago === 'pse' ? 'PSE' : 'Tarjeta'})</strong> de forma segura:
+            </p>
+
+            <div style={{
+              background: 'var(--bg-primary)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '12px',
+              padding: '0.9rem 1rem',
+              marginBottom: '1.25rem',
+              textAlign: 'left',
+              fontSize: '0.86rem'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Referencia:</span>
+                <span style={{ fontWeight: 700, fontFamily: 'monospace' }}>{pendingBoldOrder.orderId}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Total a pagar:</span>
+                <span style={{ fontWeight: 800, color: 'var(--accent)', fontSize: '1rem' }}>{formatCOP(pendingBoldOrder.total)}</span>
+              </div>
+            </div>
+
+            {boldLaunchError && (
+              <div style={{ color: '#ef4444', fontSize: '0.82rem', fontWeight: 600, marginBottom: '1rem' }}>
+                {boldLaunchError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setBoldLaunchError('');
+                const bd = pendingBoldOrder.boldData;
+                if (typeof window !== 'undefined' && window.BoldCheckout) {
+                  try {
+                    const checkout = new window.BoldCheckout({
+                      orderId: String(bd.orderId),
+                      currency: String(bd.currency),
+                      amount: String(bd.amount),
+                      apiKey: String(bd.apiKey),
+                      integritySignature: String(bd.integritySignature),
+                      description: String(bd.description),
+                      redirectionUrl: String(bd.redirectionUrl)
+                    });
+                    checkout.open();
+                  } catch (err) {
+                    console.error('Error abriendo Bold en clic directo:', err);
+                    setBoldLaunchError('No se pudo abrir Bold. Verifica que no tengas bloqueador de ventanas emergentes.');
+                  }
+                } else {
+                  setBoldLaunchError('Cargando pasarela Bold... espera 2 segundos e intenta de nuevo.');
+                }
+              }}
+              className="checkout-cta-btn"
+              style={{ width: '100%', marginBottom: '0.8rem' }}
+            >
+              <Lock size={18} />
+              Ir a Pagar en Bold {formatCOP(pendingBoldOrder.total)} →
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPendingBoldOrder(null)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-secondary)',
+                fontSize: '0.85rem',
+                textDecoration: 'underline',
+                cursor: 'pointer',
+                padding: '0.4rem'
+              }}
+            >
+              Volver y cambiar método de pago
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE ÉXITO */}
       {successOrder && (
@@ -1337,6 +1463,12 @@ function CheckoutContent() {
                   hasError={!!formErrors.habeas}
                 />
               </div>
+
+              {boldLaunchError && !pendingBoldOrder && (
+                <div style={{ padding: '0.8rem 1rem', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#ef4444', fontSize: '0.86rem', fontWeight: 600, marginTop: '0.8rem' }}>
+                  {boldLaunchError}
+                </div>
+              )}
 
               {/* BOTÓN CTA PRINCIPAL - UBICADO ABAJO */}
               <button 
