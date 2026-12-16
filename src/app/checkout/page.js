@@ -283,6 +283,7 @@ function CheckoutContent() {
   const [successOrder, setSuccessOrder] = useState(null);
   const [pendingBoldOrder, setPendingBoldOrder] = useState(null);
   const [boldLaunchError, setBoldLaunchError] = useState('');
+  const [boldReturnInfo, setBoldReturnInfo] = useState(null);
   const [habeasAccepted, setHabeasAccepted] = useState(false);
 
   // Cupón de descuento
@@ -322,6 +323,17 @@ function CheckoutContent() {
     const phoneParam = searchParams.get('phone') || searchParams.get('telefono');
     const docParam = searchParams.get('doc') || searchParams.get('documento') || searchParams.get('cedula');
     const locationParam = searchParams.get('location') || searchParams.get('sede') || searchParams.get('l');
+    const statusParam = searchParams.get('status') || searchParams.get('bold-tx-status');
+    const orderParam = searchParams.get('order') || searchParams.get('bold-order-id');
+
+    if (statusParam && orderParam) {
+      const normalizedStatus = String(statusParam).toLowerCase();
+      setBoldReturnInfo({
+        orderId: orderParam,
+        approved: normalizedStatus === 'approved' || normalizedStatus === 'success',
+        status: normalizedStatus
+      });
+    }
 
     const key = (programParam || courseParam || '').toLowerCase();
     
@@ -741,7 +753,8 @@ function CheckoutContent() {
                     apiKey: String(boldData.apiKey),
                     integritySignature: String(boldData.integritySignature),
                     description: String(boldData.description),
-                    redirectionUrl: String(boldData.redirectionUrl)
+                    redirectionUrl: String(boldData.redirectionUrl),
+                    renderMode: 'embedded'
                   });
                   checkout.open();
                   return true;
@@ -791,12 +804,16 @@ function CheckoutContent() {
 
     } catch (err) {
       console.error('Error al procesar el pago:', err);
-      setSuccessOrder({
-        id: 'MPS-' + Math.floor(100000 + Math.random() * 900000),
-        cliente: { nombre, email, telefono },
-        producto: { titulo: productTitle, totalCOP: totalPrice, horarioSeleccionado: selectedSchedule },
-        metodoPago: activeMethod
-      });
+      if (activeMethod !== 'nequi') {
+        setBoldLaunchError('No se pudo iniciar el pago con Bold en este momento. Intenta nuevamente.');
+      } else {
+        setSuccessOrder({
+          id: 'MPS-' + Math.floor(100000 + Math.random() * 900000),
+          cliente: { nombre, email, telefono },
+          producto: { titulo: productTitle, totalCOP: totalPrice, horarioSeleccionado: selectedSchedule },
+          metodoPago: activeMethod
+        });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -817,6 +834,87 @@ function CheckoutContent() {
           </div>
         </div>
       </header>
+
+      {/* CONFIRMACIÓN EN LA MISMA PÁGINA AL REGRESAR DE BOLD */}
+      {boldReturnInfo && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 15, 17, 0.88)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 120,
+          padding: '1.25rem'
+        }}>
+          <div style={{
+            background: 'var(--bg-secondary)',
+            border: `1.5px solid ${boldReturnInfo.approved ? 'var(--accent)' : '#f59e0b'}`,
+            borderRadius: '20px',
+            padding: '2rem 1.5rem',
+            maxWidth: '480px',
+            width: '100%',
+            textAlign: 'center',
+            color: 'var(--text-primary)'
+          }}>
+            <div style={{
+              width: '60px',
+              height: '60px',
+              borderRadius: '50%',
+              background: boldReturnInfo.approved ? 'rgba(0, 222, 133, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+              color: boldReturnInfo.approved ? 'var(--accent)' : '#f59e0b',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.2rem auto'
+            }}>
+              {boldReturnInfo.approved ? <CheckCircle2 size={32} /> : <AlertCircle size={32} />}
+            </div>
+
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 0.5rem 0' }}>
+              {boldReturnInfo.approved ? '¡Pago Procesado con Bold!' : 'Estado de tu Pago en Bold'}
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', lineHeight: 1.5, margin: '0 0 1.25rem 0' }}>
+              {boldReturnInfo.approved
+                ? 'Hemos registrado tu transacción de Escuela MPS. Nuestro equipo académico confirmará tu matrícula y horario al correo registrado.'
+                : 'Tu transacción quedó pendiente o cancelada en Bold. Puedes intentarlo nuevamente desde esta misma página.'}
+            </p>
+
+            <div style={{
+              background: 'var(--bg-primary)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '12px',
+              padding: '0.85rem 1rem',
+              marginBottom: '1.35rem',
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '0.86rem'
+            }}>
+              <span style={{ color: 'var(--text-secondary)' }}>Referencia:</span>
+              <span style={{ fontWeight: 700, fontFamily: 'monospace' }}>{boldReturnInfo.orderId}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setBoldReturnInfo(null)}
+              className="checkout-cta-btn"
+              style={{ width: '100%', marginBottom: '0.7rem' }}
+            >
+              Entendido
+            </button>
+            <Link
+              href="/cursos"
+              style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', textDecoration: 'underline', display: 'inline-block', padding: '0.3rem' }}
+            >
+              Volver al catálogo de cursos
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* MODAL SÍNCRONO DE PAGO BOLD (GARANTIZA APERTURA EN SAFARI / IPHONE / INSTAGRAM) */}
       {pendingBoldOrder && (
@@ -905,7 +1003,8 @@ function CheckoutContent() {
                       apiKey: String(bd.apiKey),
                       integritySignature: String(bd.integritySignature),
                       description: String(bd.description),
-                      redirectionUrl: String(bd.redirectionUrl)
+                      redirectionUrl: String(bd.redirectionUrl),
+                      renderMode: 'embedded'
                     });
                     checkout.open();
                   } catch (err) {
