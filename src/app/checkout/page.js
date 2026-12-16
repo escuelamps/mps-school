@@ -34,9 +34,12 @@ import {
   query, 
   where, 
   getDocs, 
+  getDoc,
   updateDoc, 
   doc,
-  onSnapshot
+  onSnapshot,
+  increment,
+  arrayUnion
 } from 'firebase/firestore';
 import './checkout.css';
 
@@ -450,10 +453,65 @@ function CheckoutContent() {
     }
   };
 
+  const normalizeCouponInput = (str) =>
+    String(str || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[–—]/g, '-')
+      .replace(/\s+/g, '');
+
+  const validateCouponData = (data, userEmail = '', userPhone = '') => {
+    if (!data) {
+      return { ok: false, error: 'Código no encontrado. Verifica que esté bien escrito.' };
+    }
+    if (data.expiresAt) {
+      const expDate = data.expiresAt.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
+      if (!isNaN(expDate.getTime()) && new Date() > expDate) {
+        return { ok: false, error: 'Este código de descuento ha vencido.' };
+      }
+    }
+
+    const maxUses = Number(data.usosPermitidos) || 1;
+    const usedUses =
+      typeof data.usosActuales === 'number'
+        ? data.usosActuales
+        : String(data.estado || '').toUpperCase() === 'USADO'
+          ? maxUses
+          : 0;
+
+    if (usedUses >= maxUses || (String(data.estado || '').toUpperCase() === 'USADO' && maxUses <= 1)) {
+      return { ok: false, error: 'Este código de descuento ya alcanzó el límite de usos disponibles.' };
+    }
+
+    const cleanEmail = String(userEmail || '').trim().toLowerCase();
+    const cleanPhone = String(userPhone || '').replace(/\D/g, '');
+    const usedEmails = Array.isArray(data.usuariosUsados)
+      ? data.usuariosUsados.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (data.usadoPor) usedEmails.push(String(data.usadoPor).trim().toLowerCase());
+
+    const usedPhones = Array.isArray(data.telefonosUsados)
+      ? data.telefonosUsados.map((p) => String(p || '').replace(/\D/g, '')).filter(Boolean)
+      : [];
+
+    if (
+      (cleanEmail && usedEmails.includes(cleanEmail)) ||
+      (cleanPhone && cleanPhone.length >= 7 && usedPhones.includes(cleanPhone))
+    ) {
+      return {
+        ok: false,
+        error: 'Ya utilizaste este código de descuento anteriormente (máximo 1 uso por persona).'
+      };
+    }
+
+    return { ok: true, maxUses, usedUses };
+  };
+
   // Validación y aplicación de cupón
   const handleApplyCoupon = async (e) => {
     if (e) e.preventDefault();
-    if (!couponCode.trim()) return;
+    const codeClean = normalizeCouponInput(couponCode);
+    if (!codeClean) return;
 
     setCouponLoading(true);
     setCouponError('');
@@ -461,28 +519,38 @@ function CheckoutContent() {
     try {
       const q = query(
         collection(db, 'cupones_descuento'),
-        where('codigo', '==', couponCode.trim().toUpperCase()),
-        where('estado', '==', 'ACTIVO')
+        where('codigo', '==', codeClean)
       );
       const snapshot = await getDocs(q);
 
-      if (snapshot.empty) {
-        setCouponError('Cupón inválido o ya ha expirado.');
-        setAppliedCoupon(null);
-      } else {
-        const cupDoc = snapshot.docs[0];
-        const data = cupDoc.data();
-        if (data.expiresAt) {
-          const expDate = data.expiresAt.toDate ? data.expiresAt.toDate() : new Date(data.expiresAt);
-          if (!isNaN(expDate.getTime()) && new Date() > expDate) {
-            setCouponError('Este código de descuento ha vencido.');
-            setAppliedCoupon(null);
-            return;
-          }
-        }
-        setAppliedCoupon({ id: cupDoc.id, ...data });
-        setCouponError('');
+      let matchedDoc = snapshot.empty ? null : snapshot.docs[0];
+
+      // Respaldo insensible a espacios/mayúsculas si el código se guardó con otro formato
+      if (!matchedDoc) {
+        const allSnap = await getDocs(collection(db, 'cupones_descuento'));
+        matchedDoc =
+          allSnap.docs.find((d) => {
+            const dData = d.data();
+            return normalizeCouponInput(dData.codigo || dData.code) === codeClean;
+          }) || null;
       }
+
+      if (!matchedDoc) {
+        setCouponError('Código no encontrado. Verifica que esté bien escrito.');
+        setAppliedCoupon(null);
+        return;
+      }
+
+      const data = matchedDoc.data();
+      const check = validateCouponData(data, email, telefono);
+      if (!check.ok) {
+        setCouponError(check.error);
+        setAppliedCoupon(null);
+        return;
+      }
+
+      setAppliedCoupon({ id: matchedDoc.id, ...data });
+      setCouponError('');
     } catch (err) {
       console.error('Error validando cupón:', err);
       setCouponError('No se pudo validar el cupón en este momento.');
@@ -515,6 +583,25 @@ function CheckoutContent() {
     setSubmitting(true);
 
     try {
+      // Re-validar cupón en tiempo real antes de crear el pedido (evita doble uso por la misma persona)
+      let couponCheck = null;
+      if (appliedCoupon?.id) {
+        const freshCupSnap = await getDoc(doc(db, 'cupones_descuento', appliedCoupon.id));
+        if (!freshCupSnap.exists()) {
+          setCouponError('Este código de descuento ya no está disponible.');
+          setAppliedCoupon(null);
+          setSubmitting(false);
+          return;
+        }
+        couponCheck = validateCouponData(freshCupSnap.data(), email, telefono);
+        if (!couponCheck.ok) {
+          setCouponError(couponCheck.error);
+          setAppliedCoupon(null);
+          setSubmitting(false);
+          return;
+        }
+      }
+
       const orderData = {
         cliente: {
           nombre: nombre.trim(),
@@ -585,17 +672,29 @@ function CheckoutContent() {
         createdAt: serverTimestamp()
       });
 
-      // Si se aplicó un cupón, marcarlo como USADO en Firestore
-      if (appliedCoupon?.id) {
+      // Si se aplicó un cupón, registrar uso de esta persona y descontar 1 cupo (activo hasta agotar usosPermitidos)
+      if (appliedCoupon?.id && couponCheck?.ok) {
         try {
-          await updateDoc(doc(db, 'cupones_descuento', appliedCoupon.id), {
-            estado: 'USADO',
-            usadoEn: serverTimestamp(),
-            usadoPor: email.trim().toLowerCase(),
-            pedidoId: docRef.id
-          });
+          const cleanEmail = email.trim().toLowerCase();
+          const cleanPhone = telefono.replace(/\D/g, '');
+          const nextUses = couponCheck.usedUses + 1;
+          const isExhausted = nextUses >= couponCheck.maxUses;
+
+          const updatePayload = {
+            estado: isExhausted ? 'USADO' : 'ACTIVO',
+            usosActuales: increment(1),
+            usuariosUsados: arrayUnion(cleanEmail),
+            ultimoUsoEn: serverTimestamp(),
+            ultimoUsadoPor: cleanEmail,
+            ultimoPedidoId: docRef.id
+          };
+          if (cleanPhone && cleanPhone.length >= 7) {
+            updatePayload.telefonosUsados = arrayUnion(cleanPhone);
+          }
+
+          await updateDoc(doc(db, 'cupones_descuento', appliedCoupon.id), updatePayload);
         } catch (cupErr) {
-          console.error('Error al actualizar estado del cupón a USADO:', cupErr);
+          console.error('Error al registrar uso del cupón:', cupErr);
         }
       }
 

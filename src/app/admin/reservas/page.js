@@ -122,11 +122,26 @@ export default function ReservasDashboard() {
   };
 
   const MAX_ACTIVE_COUPONS = 30;
+  const MAX_USES_PER_COUPON = 30;
   const COUPON_VALIDITY_DAYS = 40;
 
-  // Evaluar estado de vigencia de 40 días
+  const getCuponUsage = (cupon) => {
+    const maxUses = Number(cupon.usosPermitidos) || 1;
+    const usedUses =
+      typeof cupon.usosActuales === 'number'
+        ? cupon.usosActuales
+        : cupon.estado === 'USADO'
+          ? maxUses
+          : 0;
+    return { usedUses, maxUses };
+  };
+
+  // Evaluar estado de vigencia de 40 días y cupos disponibles
   const getCuponStatus = (cupon) => {
-    if (cupon.estado === 'USADO') return { text: 'Usado', color: '#64748b', bg: '#f1f5f9' };
+    const { usedUses, maxUses } = getCuponUsage(cupon);
+    if (usedUses >= maxUses || (cupon.estado === 'USADO' && maxUses <= 1)) {
+      return { text: 'Agotado', color: '#64748b', bg: '#f1f5f9' };
+    }
     if (cupon.expiresAt) {
       const expDate = cupon.expiresAt.toDate ? cupon.expiresAt.toDate() : new Date(cupon.expiresAt);
       if (new Date() > expDate) {
@@ -144,11 +159,11 @@ export default function ReservasDashboard() {
   };
 
   const activeCount = cupones.filter((c) => getCuponStatus(c).text === 'Activo').length;
-  const usedCount = cupones.filter((c) => getCuponStatus(c).text === 'Usado').length;
+  const usedCount = cupones.filter((c) => getCuponStatus(c).text === 'Agotado').length;
   const expiredCount = cupones.filter((c) => getCuponStatus(c).text === 'Vencido').length;
   const limitReached = activeCount >= MAX_ACTIVE_COUPONS;
 
-  // Crear cupón con caducidad exacta de 40 días y límite de 30 activos
+  // Crear cupón con caducidad exacta de 40 días y 30 usos (máx. 1 uso por persona)
   const handleCrearCupon = async (e) => {
     e.preventDefault();
     if (limitReached) {
@@ -164,7 +179,7 @@ export default function ReservasDashboard() {
     setMensajeCupon('');
 
     try {
-      const codeClean = nuevoCodigo.trim().toUpperCase().replace(/\s+/g, '');
+      const codeClean = nuevoCodigo.trim().toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '');
       const ahora = new Date();
       // Caducidad de 40 días calculada internamente
       const expira = new Date(ahora.getTime() + COUPON_VALIDITY_DAYS * 24 * 60 * 60 * 1000);
@@ -178,14 +193,16 @@ export default function ReservasDashboard() {
         estado: 'ACTIVO',
         createdAt: serverTimestamp(),
         expiresAt: Timestamp.fromDate(expira),
-        usosPermitidos: 1,
-        usosActuales: 0
+        usosPermitidos: MAX_USES_PER_COUPON,
+        usosActuales: 0,
+        usuariosUsados: [],
+        telefonosUsados: []
       });
 
-      setMensajeCupon(`Código ${codeClean} creado exitosamente (válido por ${COUPON_VALIDITY_DAYS} días).`);
+      setMensajeCupon(`Código ${codeClean} creado exitosamente (${MAX_USES_PER_COUPON} usos disponibles, 1 por persona, válido por ${COUPON_VALIDITY_DAYS} días).`);
       setNuevoCodigo('');
       setNuevoValor('30000');
-      setTimeout(() => setMensajeCupon(''), 4000);
+      setTimeout(() => setMensajeCupon(''), 5000);
     } catch (err) {
       console.error('Error creando cupón:', err);
       alert('Error creando el código de descuento');
@@ -220,7 +237,7 @@ export default function ReservasDashboard() {
           {pagos.map(pago => (
             <div key={pago.id} className="chat-item" style={{ borderLeft: (pago.status === 'REQUIRES_MANUAL_REVIEW' || pago.estado === 'PENDIENTE_VERIFICACION') ? '4px solid #f59e0b' : '4px solid #00DE85' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                <strong>
+                <strong style={{ color: '#0f172a' }}>
                   {pago.producto?.titulo || `Transferencia: $${pago.monto || pago.producto?.totalCOP || 'N/A'}`}
                 </strong>
                 {(pago.status === 'REQUIRES_MANUAL_REVIEW' || pago.estado === 'PENDIENTE_VERIFICACION') && <AlertTriangle size={16} color="#f59e0b" />}
@@ -273,7 +290,7 @@ export default function ReservasDashboard() {
                 Activos: {activeCount} / {MAX_ACTIVE_COUPONS}
               </span>
               <span style={{ padding: '0.28rem 0.65rem', borderRadius: '999px', background: '#f1f5f9', color: '#475569' }}>
-                Usados: {usedCount}
+                Agotados: {usedCount}
               </span>
               <span style={{ padding: '0.28rem 0.65rem', borderRadius: '999px', background: '#fee2e2', color: '#ef4444' }}>
                 Vencidos: {expiredCount}
@@ -293,13 +310,13 @@ export default function ReservasDashboard() {
                   value={nuevoCodigo}
                   disabled={limitReached}
                   onChange={(e) => setNuevoCodigo(e.target.value.toUpperCase())}
-                  style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #cbd5e1', textTransform: 'uppercase', fontWeight: 700 }}
+                  style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #cbd5e1', textTransform: 'uppercase', fontWeight: 700, color: '#0f172a', background: '#fff' }}
                 />
                 <button
                   type="button"
                   disabled={limitReached}
                   onClick={handleGenerarCodigoAleatorio}
-                  style={{ padding: '0.6rem 0.8rem', background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.8rem', cursor: limitReached ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' }}
+                  style={{ padding: '0.6rem 0.8rem', background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.8rem', cursor: limitReached ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', fontWeight: 600 }}
                 >
                   Aleatorio
                 </button>
@@ -314,7 +331,7 @@ export default function ReservasDashboard() {
                 value={nuevoValor}
                 disabled={limitReached}
                 onChange={(e) => setNuevoValor(e.target.value)}
-                style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontWeight: 600 }}
+                style={{ width: '100%', padding: '0.6rem 0.8rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontWeight: 600, color: '#0f172a', background: '#fff' }}
               >
                 <option value="10000">$10.000 COP</option>
                 <option value="20000">$20.000 COP</option>
@@ -369,6 +386,7 @@ export default function ReservasDashboard() {
               <tr style={{ borderBottom: '2px solid #f1f5f9', textAlign: 'left', color: '#64748b' }}>
                 <th style={{ padding: '0.7rem' }}>Código</th>
                 <th style={{ padding: '0.7rem' }}>Descuento</th>
+                <th style={{ padding: '0.7rem' }}>Usos</th>
                 <th style={{ padding: '0.7rem' }}>Fecha límite</th>
                 <th style={{ padding: '0.7rem' }}>Origen</th>
                 <th style={{ padding: '0.7rem' }}>Estado</th>
@@ -378,13 +396,17 @@ export default function ReservasDashboard() {
             <tbody>
               {cupones.map(cupon => {
                 const status = getCuponStatus(cupon);
+                const { usedUses, maxUses } = getCuponUsage(cupon);
                 return (
                   <tr key={cupon.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '0.7rem', fontWeight: 800, fontFamily: 'monospace', letterSpacing: '0.5px' }}>
+                    <td style={{ padding: '0.7rem', fontWeight: 800, fontFamily: 'monospace', letterSpacing: '0.5px', color: '#0f172a' }}>
                       {cupon.codigo}
                     </td>
                     <td style={{ padding: '0.7rem', color: '#09624C', fontWeight: 700 }}>
                       ${Number(cupon.valor).toLocaleString()} COP
+                    </td>
+                    <td style={{ padding: '0.7rem', color: '#0f172a', fontWeight: 700 }}>
+                      {usedUses} / {maxUses}
                     </td>
                     <td style={{ padding: '0.7rem', color: status.text === 'Vencido' ? '#ef4444' : '#334155', fontWeight: 600 }}>
                       {formatExpiryDate(cupon.expiresAt)}
@@ -411,7 +433,7 @@ export default function ReservasDashboard() {
               })}
               {cupones.length === 0 && (
                 <tr>
-                  <td colSpan="6" style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '1.5rem', color: '#94a3b8' }}>
                     No hay códigos de descuento registrados aún.
                   </td>
                 </tr>
