@@ -579,6 +579,9 @@ function CheckoutContent() {
     // Validación de datos personales obligatorios
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
+      if (typeof window !== 'undefined' && (errors.nombre || errors.email || errors.emailConfirm || errors.telefono)) {
+        document.querySelector('.checkout-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
       return;
     }
     setFormErrors({});
@@ -1187,12 +1190,12 @@ function CheckoutContent() {
                     boxShadow: paymentSubtype === 'nequi' ? '0 0 15px rgba(0, 222, 133, 0.15)' : 'none'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <Smartphone size={20} color={paymentSubtype === 'nequi' ? 'var(--accent)' : 'var(--text-secondary)'} />
-                    <span>Transferencia Bre-B / Nequi (QR)</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', textAlign: 'left' }}>
+                    <Smartphone size={20} color={paymentSubtype === 'nequi' ? 'var(--accent)' : 'var(--text-secondary)'} style={{ flexShrink: 0 }} />
+                    <span>Transferencia Manual Bre-B / Nequi (QR)</span>
                   </div>
-                  <span style={{ fontSize: '0.72rem', background: 'rgba(0, 222, 133, 0.18)', color: 'var(--accent)', padding: '0.2rem 0.55rem', borderRadius: '20px', fontWeight: 800 }}>
-                    ⚡ Sin Comisión • Inmediato
+                  <span style={{ fontSize: '0.72rem', background: 'rgba(0, 222, 133, 0.18)', color: 'var(--accent)', padding: '0.2rem 0.55rem', borderRadius: '20px', fontWeight: 800, flexShrink: 0 }}>
+                    ⚡ Sin Comisión
                   </span>
                 </button>
 
@@ -1249,6 +1252,22 @@ function CheckoutContent() {
               {/* CONTENIDO: TRANSFERENCIA BRE-B / NEQUI */}
               {paymentSubtype === 'nequi' && (
                 <div className="nequi-payment-box" style={{ marginBottom: '1.2rem' }}>
+                  <div style={{
+                    background: 'rgba(0, 222, 133, 0.08)',
+                    border: '1px solid rgba(0, 222, 133, 0.3)',
+                    borderRadius: '10px',
+                    padding: '0.85rem 1rem',
+                    marginBottom: '1.1rem',
+                    fontSize: '0.82rem',
+                    lineHeight: 1.5,
+                    color: 'var(--text-primary)'
+                  }}>
+                    <strong style={{ color: 'var(--accent)', display: 'block', marginBottom: '0.3rem' }}>
+                      ¿Cómo pagar por Nequi / Bre-B? (2 pasos):
+                    </strong>
+                    <div><strong>1.</strong> Abre tu app de <strong>Nequi o banco</strong> y transfiere <strong>{formatCOP(totalPrice)}</strong> al QR, a la llave <strong>@MIPRIMERSOL</strong> o al Nequi <strong>302 355 77 60</strong>.</div>
+                    <div style={{ marginTop: '0.25rem' }}><strong>2.</strong> Sube la captura (opcional) y pulsa <strong>&ldquo;Ya transferí — Registrar pago&rdquo;</strong> abajo para notificar a coordinación.</div>
+                  </div>
                   <div style={{ textAlign: 'center', marginBottom: '1.2rem' }}>
                     <div style={{
                       width: '180px',
@@ -1464,6 +1483,17 @@ function CheckoutContent() {
                 />
               </div>
 
+              {Object.keys(formErrors).length > 0 && (
+                <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#ef4444', fontSize: '0.84rem', fontWeight: 600, marginTop: '0.8rem', lineHeight: 1.5 }}>
+                  <strong>Faltan datos obligatorios para continuar:</strong>
+                  <ul style={{ margin: '0.3rem 0 0 1.1rem', padding: 0 }}>
+                    {Object.values(formErrors).filter(Boolean).map((msg, i) => (
+                      <li key={i}>{msg}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {boldLaunchError && !pendingBoldOrder && (
                 <div style={{ padding: '0.8rem 1rem', borderRadius: '10px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#ef4444', fontSize: '0.86rem', fontWeight: 600, marginTop: '0.8rem' }}>
                   {boldLaunchError}
@@ -1481,7 +1511,7 @@ function CheckoutContent() {
                 {submitting 
                   ? 'Procesando...' 
                   : paymentSubtype === 'nequi'
-                    ? `Confirmar Pago por Bre-B / Nequi ${formatCOP(totalPrice)} →`
+                    ? `Ya transferí — Registrar pago (${formatCOP(totalPrice)}) →`
                     : paymentSubtype === 'pse'
                       ? `Pagar con PSE ${formatCOP(totalPrice)} →`
                       : `Pagar con Tarjeta ${formatCOP(totalPrice)} →`}
@@ -1918,7 +1948,7 @@ function CheckoutContent() {
                   </button>
                 </div>
               ) : (
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }}>
                   <input
                     type="text"
                     className="checkout-input"
@@ -1935,6 +1965,8 @@ function CheckoutContent() {
                       }
                     }}
                     style={{
+                      flex: 1,
+                      minWidth: 0,
                       fontSize: '0.85rem',
                       padding: '0.65rem 0.8rem',
                       letterSpacing: '1px',
@@ -1946,6 +1978,7 @@ function CheckoutContent() {
                     onClick={handleApplyCoupon}
                     disabled={couponLoading || !couponCode.trim()}
                     style={{
+                      flexShrink: 0,
                       padding: '0.65rem 1.1rem',
                       borderRadius: '8px',
                       background: 'var(--accent)',
