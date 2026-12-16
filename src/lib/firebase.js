@@ -28,10 +28,7 @@ if (typeof window !== "undefined") {
   });
 }
 
-let db = null;
-if (typeof window !== "undefined") {
-  db = getFirestore(app);
-}
+const db = getFirestore(app);
 const storage = getStorage(app);
 
 export { app, auth, db, storage, analytics };
