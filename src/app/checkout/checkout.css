@@ -4,6 +4,10 @@
 
 .hotmart-checkout-wrapper {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
   background-color: var(--bg-primary, #000F11);
   color: var(--text-primary, #F1F7F6);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -57,11 +61,13 @@
 
 /* LAYOUT PRINCIPAL (2 COLUMNAS) */
 .checkout-main-grid {
+  width: 100%;
   max-width: 1180px;
+  box-sizing: border-box;
   margin: 2.5rem auto 0;
   padding: 0 1.5rem;
   display: grid;
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: 2.5rem;
   align-items: start;
 }
@@ -71,6 +77,9 @@
   display: flex;
   flex-direction: column;
   gap: 1.8rem;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .checkout-card {
@@ -80,6 +89,9 @@
   padding: 2rem;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
   transition: border-color 0.2s ease;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .checkout-card-header {
@@ -250,6 +262,9 @@
   margin: 1.2rem 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
   transition: all 0.25s ease;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .program-detail-header {
@@ -621,6 +636,9 @@
 .checkout-summary-column {
   position: sticky;
   top: 5rem;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .summary-card {
@@ -629,6 +647,9 @@
   border-radius: 16px;
   padding: 1.8rem;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .summary-card-title {
@@ -685,6 +706,8 @@
 
 .summary-course-select {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0.7rem 0.9rem;
   border-radius: 8px;
   background: var(--bg-primary, #000F11);
@@ -793,8 +816,10 @@
 /* RESPONSIVE BREAKPOINT */
 @media (max-width: 960px) {
   .checkout-main-grid {
-    grid-template-columns: 1fr;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    padding: 0 1rem;
+    margin-top: 1.5rem;
   }
 
   .checkout-summary-column {
@@ -803,7 +828,27 @@
   }
 
   .checkout-grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .checkout-main-grid {
+    padding: 0 0.85rem;
+  }
+
+  .checkout-card,
+  .summary-card {
+    padding: 1.2rem;
+  }
+
+  .program-detail-card {
+    padding: 1rem !important;
+  }
+
+  .program-component-item {
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
 }
 
