@@ -1284,7 +1284,7 @@ function CheckoutContent() {
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    justifyContent: 'center',
                     transition: 'all 0.2s ease',
                     boxShadow: paymentSubtype === 'nequi' ? '0 0 15px rgba(0, 222, 133, 0.15)' : 'none'
                   }}
@@ -1293,9 +1293,6 @@ function CheckoutContent() {
                     <Smartphone size={20} color={paymentSubtype === 'nequi' ? 'var(--accent)' : 'var(--text-secondary)'} style={{ flexShrink: 0 }} />
                     <span>Transferencia Manual Bre-B / Nequi (QR)</span>
                   </div>
-                  <span style={{ fontSize: '0.72rem', background: 'rgba(0, 222, 133, 0.18)', color: 'var(--accent)', padding: '0.2rem 0.55rem', borderRadius: '20px', fontWeight: 800, flexShrink: 0 }}>
-                    ⚡ Sin Comisión
-                  </span>
                 </button>
 
                 {/* 2. OPCIONES PSE Y TARJETA (ABAJO) */}
