@@ -29,6 +29,7 @@ export default function AdminPage() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [installPlatform, setInstallPlatform] = useState('other'); // 'ios' | 'mac-safari' | 'other'
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -36,6 +37,17 @@ export default function AdminPage() {
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
     setIsStandalone(standalone);
+
+    const ua = window.navigator.userAgent || '';
+    const isIosDevice =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    const isMacSafari =
+      !isIosDevice &&
+      /Macintosh/i.test(ua) &&
+      /Safari/i.test(ua) &&
+      !/Chrome|Chromium|Edg|Firefox|OPR/i.test(ua);
+    setInstallPlatform(isIosDevice ? 'ios' : isMacSafari ? 'mac-safari' : 'other');
 
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
@@ -329,12 +341,14 @@ export default function AdminPage() {
       {/* Barra superior con navegación y cerrar sesión */}
       <header style={{
         width: '100%',
-        padding: '1rem 2rem',
+        padding: '0.85rem 1.25rem',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '0.65rem',
         borderBottom: '1px solid var(--glass-border)',
-        background: 'var(--panel-bg)',
+        background: 'var(--bg-secondary)',
         position: 'sticky',
         top: 0,
         zIndex: 50,
@@ -1002,42 +1016,51 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* MODAL GUÍA DE INSTALACIÓN PWA (iOS / Manual) */}
+      {/* MODAL GUÍA DE INSTALACIÓN PWA (iOS / Mac Safari / Android) */}
       {showInstallGuide && (
         <div
           onClick={() => setShowInstallGuide(false)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.65)',
+            background: 'rgba(0, 10, 12, 0.78)',
             backdropFilter: 'blur(6px)',
-            zIndex: 1100,
+            WebkitBackdropFilter: 'blur(6px)',
+            zIndex: 10050,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '1.25rem'
+            padding: '1rem'
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'var(--panel-bg)',
-              border: '1px solid var(--glass-border)',
+              background: 'var(--bg-secondary)',
+              border: '1.5px solid rgba(0, 222, 133, 0.35)',
               borderRadius: '18px',
-              padding: '1.75rem',
+              padding: '1.5rem',
               maxWidth: '420px',
               width: '100%',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.35)'
+              maxHeight: '88vh',
+              overflowY: 'auto',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.55)',
+              color: 'var(--text-primary)'
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <Smartphone size={22} color="var(--accent, #00DE85)" />
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Instalar MPS Admin
+                <h3 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  {installPlatform === 'ios'
+                    ? 'Instalar MPS Admin en iPhone'
+                    : installPlatform === 'mac-safari'
+                      ? 'Instalar MPS Admin en Mac'
+                      : 'Instalar MPS Admin'}
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setShowInstallGuide(false)}
                 style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '4px' }}
               >
@@ -1045,35 +1068,115 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 0, marginBottom: '1.1rem' }}>
-              Agrega el panel administrativo a tu pantalla de inicio para abrirlo como aplicación en pantalla completa:
-            </p>
+            {installPlatform === 'ios' ? (
+              <>
+                <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 0, marginBottom: '1rem' }}>
+                  En iPhone, Apple realiza la instalación desde el menú de <strong>Safari</strong>. Sigue estos 4 pasos:
+                </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-              <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
-                <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--accent, #00DE85)' }}>En iPhone (Safari):</div>
-                <div>1. Toca el botón <strong>Compartir</strong> (cuadro con flecha hacia arriba).</div>
-                <div>2. Selecciona <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> y toca <strong>Agregar</strong>.</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  {[
+                    {
+                      num: '1',
+                      title: 'Asegúrate de estar en Safari',
+                      desc: 'Si abriste este link desde WhatsApp o Instagram, toca primero el ícono de la brújula (Abrir en Safari).'
+                    },
+                    {
+                      num: '2',
+                      title: 'Toca el botón Compartir (⬆️)',
+                      desc: 'Está en la barra inferior de Safari, en el centro (es un cuadrito con una flecha hacia arriba).'
+                    },
+                    {
+                      num: '3',
+                      title: 'Toca "Agregar a inicio"',
+                      desc: 'Desliza el menú hacia arriba para verlo (ícono + dentro de un cuadrito). Si no aparece, toca "Más" abajo.'
+                    },
+                    {
+                      num: '4',
+                      title: 'Pulsa "Agregar" arriba a la derecha',
+                      desc: '¡Listo! El ícono de MPS Admin aparecerá en tu pantalla de inicio como una app en pantalla completa.'
+                    }
+                  ].map((s) => (
+                    <div
+                      key={s.num}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '0.75rem',
+                        padding: '0.8rem 0.9rem',
+                        borderRadius: '12px',
+                        background: 'var(--bg-primary)',
+                        border: '1px solid var(--glass-border)'
+                      }}
+                    >
+                      <span style={{
+                        width: '26px',
+                        height: '26px',
+                        borderRadius: '50%',
+                        background: 'var(--accent, #00DE85)',
+                        color: '#000F11',
+                        fontWeight: 800,
+                        fontSize: '0.82rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        marginTop: '1px'
+                      }}>
+                        {s.num}
+                      </span>
+                      <div>
+                        <div style={{ fontWeight: 700, marginBottom: '0.2rem', color: 'var(--text-primary)' }}>{s.title}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>{s.desc}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : installPlatform === 'mac-safari' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
+                  En Safari para Mac puedes agregar MPS Admin directo a tu Dock:
+                </p>
+                <div style={{ padding: '0.9rem 1rem', borderRadius: '12px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', lineHeight: 1.6 }}>
+                  <div><strong>1.</strong> En la barra superior de tu Mac haz clic en <strong>Archivo</strong>.</div>
+                  <div><strong>2.</strong> Selecciona <strong>&ldquo;Agregar al Dock...&rdquo;</strong> y confirma <strong>Agregar</strong>.</div>
+                </div>
               </div>
+            ) : (
+              <>
+                <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 0, marginBottom: '1rem' }}>
+                  Agrega el panel administrativo a tu dispositivo para abrirlo como aplicación:
+                </p>
 
-              <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-secondary)', border: '1px solid var(--glass-border)' }}>
-                <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--accent, #00DE85)' }}>En Android (Chrome):</div>
-                <div>1. Toca el menú <strong>⋮</strong> (arriba a la derecha).</div>
-                <div>2. Selecciona <strong>&ldquo;Instalar aplicación&rdquo;</strong> o <strong>&ldquo;Agregar a la pantalla principal&rdquo;</strong>.</div>
-              </div>
-            </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                  <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', lineHeight: 1.5 }}>
+                    <div style={{ fontWeight: 700, marginBottom: '0.3rem', color: 'var(--accent, #00DE85)' }}>En Android / PC (Chrome o Edge):</div>
+                    <div>1. Toca el menú <strong>⋮</strong> (arriba a la derecha) o el ícono de instalar en la barra de dirección.</div>
+                    <div>2. Selecciona <strong>&ldquo;Instalar aplicación&rdquo;</strong> o <strong>&ldquo;Agregar a la pantalla principal&rdquo;</strong>.</div>
+                  </div>
+
+                  <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--bg-primary)', border: '1px solid var(--glass-border)', lineHeight: 1.5 }}>
+                    <div style={{ fontWeight: 700, marginBottom: '0.3rem', color: 'var(--accent, #00DE85)' }}>En iPhone (Safari):</div>
+                    <div>1. Toca el botón <strong>Compartir (⬆️)</strong> abajo en el centro.</div>
+                    <div>2. Desliza hacia arriba y toca <strong>&ldquo;Agregar a inicio&rdquo;</strong> → <strong>Agregar</strong>.</div>
+                  </div>
+                </div>
+              </>
+            )}
 
             <button
+              type="button"
               onClick={() => setShowInstallGuide(false)}
               style={{
-                marginTop: '1.25rem',
+                marginTop: '1.2rem',
                 width: '100%',
-                padding: '0.75rem',
+                padding: '0.8rem',
                 borderRadius: '10px',
                 border: 'none',
                 background: 'var(--accent, #00DE85)',
                 color: '#000F11',
-                fontWeight: 700,
+                fontWeight: 800,
                 cursor: 'pointer',
                 fontSize: '0.92rem'
               }}
