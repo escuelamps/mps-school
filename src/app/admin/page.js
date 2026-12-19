@@ -361,7 +361,28 @@ export default function AdminPage() {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <button
+            onClick={() => router.push('/app')}
+            style={{
+              background: 'rgba(0, 222, 133, 0.14)',
+              border: '1px solid rgba(0, 222, 133, 0.45)',
+              color: 'var(--accent, #00DE85)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              fontWeight: 700,
+              fontSize: '0.88rem',
+              padding: '0.5rem 0.95rem',
+              borderRadius: '8px',
+              transition: 'all 0.2s ease'
+            }}
+            onMouseOver={(e) => e.currentTarget.style.background = 'rgba(0, 222, 133, 0.24)'}
+            onMouseOut={(e) => e.currentTarget.style.background = 'rgba(0, 222, 133, 0.14)'}
+          >
+            <Smartphone size={16} /> Abrir App MPS
+          </button>
           {!isStandalone && (
             <button
               onClick={handleInstallPwa}
